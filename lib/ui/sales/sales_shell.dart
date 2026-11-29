@@ -4,7 +4,6 @@ import 'package:sfa_mobile/ui/sales/visit/sales_visit_screen.dart';
 import 'package:sfa_mobile/ui/sales/product/sales_product_list_screen.dart';
 
 import '../core/widgets/floating_navbar.dart';
-import '../core/widgets/placeholder_page.dart';
 import '../core/widgets/tab_shell.dart';
 import '../manager/customer/customer_list_screen.dart';
 import 'home/sales_home_screen.dart';
