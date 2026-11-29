@@ -59,6 +59,90 @@ class ProductService extends ChangeNotifier {
     }
   }
 
+  // Tempel di dalam class ProductService (product_service.dart), misalnya tepat di bawah fungsi load().
+// load() yang lama TIDAK diubah, jadi layar manager tetap jalan seperti sekarang.
+// Butuh import yang sudah ada di file itu: package:dio/dio.dart dan api_client.dart.
+
+  // --- paginasi untuk layar sales ---
+  int _page = 0;
+  int _last = 1;
+  Future<void>? _more;
+  bool loadingMore = false;
+  Map<String, dynamic> summary = {};
+  List<String> filterBrands = [];
+
+  bool get hasMore => _page < _last;
+
+  // brand untuk chip: daftar lengkap dari server; sebelum datang pakai yang sudah termuat
+  List<String> get chipBrands => filterBrands.isEmpty ? brands : filterBrands;
+
+  // angka ringkasan dari server: total, available, out_of_stock, near_expired
+  int stat(String key) => (summary[key] as num?)?.toInt() ?? 0;
+
+  List<Product> _parse(Response res) =>
+      (res.data['data'] as List).map((j) => Product.fromJson(j)).toList();
+
+  // halaman 1 saja, loading hilang segera setelah halaman ini tiba
+  Future<void> loadFirstPage() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final res = await ApiClient.instance.dio.get('/products', queryParameters: {'page': 1});
+      _items
+        ..clear()
+        ..addAll(_parse(res));
+      _page = 1;
+      _last = res.data['meta']['last_page'];
+      summary = Map<String, dynamic>.from(res.data['summary']);
+      _loadBrandNames(); // tidak ditunggu
+    } on DioException catch (e) {
+      error = e.response == null ? 'Tidak bisa terhubung ke server' : 'Gagal memuat produk';
+    } catch (_) {
+      error = 'Gagal memuat produk';
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  // halaman berikutnya; dipanggil dua kali bersamaan tetap satu permintaan
+  Future<void> loadMore() => _more ??= _fetchNext().whenComplete(() => _more = null);
+
+  Future<void> _fetchNext() async {
+    if (loading || !hasMore) return;
+    loadingMore = true;
+    notifyListeners();
+    try {
+      final res = await ApiClient.instance.dio.get('/products', queryParameters: {'page': _page + 1});
+      _items.addAll(_parse(res));
+      _page++;
+      _last = res.data['meta']['last_page'];
+    } catch (_) {
+      // gagal: biarkan, dicoba lagi saat discroll
+    } finally {
+      loadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  // dipakai saat search atau filter aktif: filter jalan di aplikasi, jadi semua halaman harus ada
+  Future<void> loadRest() async {
+    while (hasMore) {
+      final before = _page;
+      await loadMore();
+      if (_page == before) break;
+    }
+  }
+
+  Future<void> _loadBrandNames() async {
+    try {
+      final res = await ApiClient.instance.dio.get('/product-filters');
+      filterBrands = List<String>.from(res.data['data']['brands']);
+      notifyListeners();
+    } catch (_) {}
+  }
+
   // detail lengkap dengan batch (urut FEFO dari backend)
   Future<Product> fetch(int id) async {
     final res = await ApiClient.instance.dio.get('/products/$id');

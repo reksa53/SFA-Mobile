@@ -19,16 +19,22 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
   final _svc = ProductService.instance;
   final _search = TextEditingController();
   final _brands = <String>{};
+  final _scroll = ScrollController();
   bool _searching = false;
 
   @override
   void initState() {
     super.initState();
-    _svc.load();
+    _svc.loadFirstPage();
+    // dekat dasar list: ambil halaman berikutnya
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < 300) _svc.loadMore();
+    });
   }
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -46,9 +52,13 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
         if (!_searching) _search.clear();
       });
 
-  void _flipBrand(String b) => setState(() {
-        if (!_brands.remove(b)) _brands.add(b);
-      });
+  void _flipBrand(String b) {
+    setState(() {
+      if (!_brands.remove(b)) _brands.add(b);
+    });
+    // filter jalan di aplikasi, jadi semua halaman harus ada
+    if (_brands.isNotEmpty) _svc.loadRest();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -76,7 +86,10 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                               child: TextField(
                                 controller: _search,
                                 autofocus: true,
-                                onChanged: (_) => setState(() {}),
+                                onChanged: (v) {
+                                  setState(() {});
+                                  if (v.trim().isNotEmpty) _svc.loadRest();
+                                },
                                 style: kInputStyle,
                                 decoration: const InputDecoration(
                                   hintText: 'Cari nama atau SKU...',
@@ -107,7 +120,7 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(children: [
-                      for (final b in _svc.brands)
+                      for (final b in _svc.chipBrands)
                         GestureDetector(
                           onTap: () => _flipBrand(b),
                           child: Container(
@@ -139,7 +152,7 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                         borderRadius: BorderRadius.circular(24),
                         child: shown.isEmpty
                             ? Center(
-                                child: _svc.loading
+                                child: (_svc.loading || _svc.loadingMore)
                                     ? const CircularProgressIndicator(color: AppColors.red)
                                     : Text(_svc.error ?? 'Produk tidak ditemukan',
                                         textAlign: TextAlign.center,
@@ -148,23 +161,36 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                             : ScrollConfiguration(
                                 behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
                                 child: Scrollbar(
+                                  controller: _scroll,
                                   thickness: 3,
                                   radius: const Radius.circular(8),
                                   child: ListView.separated(
+                                    controller: _scroll,
                                     physics: const ClampingScrollPhysics(),
                                     padding: const EdgeInsets.symmetric(vertical: 4),
-                                    itemCount: shown.length,
-                                    separatorBuilder: (_, _) =>
+                                    itemCount: shown.length + (_svc.loadingMore ? 1 : 0),
+                                    separatorBuilder: (_, __) =>
                                         const Divider(height: 1, indent: 14, endIndent: 14),
-                                    itemBuilder: (_, i) => _Row(
-                                      product: shown[i],
-                                      onTap: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => ProductDetailScreen(product: shown[i], canEdit: false),
-                                        ),
-                                      ),
-                                    ),
+                                    itemBuilder: (_, i) => i == shown.length
+                                        ? const Padding(
+                                            padding: EdgeInsets.all(16),
+                                            child: Center(
+                                              child: SizedBox(
+                                                width: 24,
+                                                height: 24,
+                                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.red),
+                                              ),
+                                            ),
+                                          )
+                                        : _Row(
+                                            product: shown[i],
+                                            onTap: () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => ProductDetailScreen(product: shown[i], canEdit: false),
+                                              ),
+                                            ),
+                                          ),
                                   ),
                                 ),
                               ),
@@ -173,9 +199,10 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                   ),
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: _Stat('Available', all.where((p) => p.stock > 0).length)),
+                    // angka dari server (semua produk), bukan dari halaman yang sudah termuat
+                    Expanded(child: _Stat('Available', _svc.stat('available'))),
                     const SizedBox(width: 24),
-                    Expanded(child: _Stat('Near Expired', all.where((p) => p.nearExpired).length)),
+                    Expanded(child: _Stat('Near Expired', _svc.stat('near_expired'))),
                   ]),
                   const SizedBox(height: 16),
                 ]),
