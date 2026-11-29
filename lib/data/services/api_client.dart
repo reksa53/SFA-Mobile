@@ -22,6 +22,7 @@ class ApiClient {
             baseUrl: ApiConfig.baseUrl,
             connectTimeout: const Duration(seconds: 10),
             receiveTimeout: const Duration(seconds: 10),
+            persistentConnection: false,
             headers: {'Accept': 'application/json'},
           ),
         )

@@ -389,6 +389,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 24),
+                        PillButton('Simpan Produk', onPressed: _save),
+                        const SizedBox(height: 8),
                           const Padding(
                             padding: EdgeInsets.only(bottom: 16),
                             child: Text(
@@ -401,10 +404,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                child: PillButton('Simpan Produk', onPressed: _save),
               ),
             ],
           ),
