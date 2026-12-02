@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_drawer.dart';
 import '../../core/widgets/dashboard_widgets.dart';
+import '../../core/widgets/dashboard_charts.dart';
 
 /// Home Manager: gambaran keseluruhan (order, kunjungan, customer, stok).
 class ManagerHomeScreen extends StatefulWidget {
@@ -98,7 +99,9 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   Widget _body() {
     final d = _data;
     if (_loading && d == null) {
-      return Center(child: CircularProgressIndicator(color: context.palette.text));
+      return Center(
+        child: CircularProgressIndicator(color: context.palette.text),
+      );
     }
     if (d == null || _failed) {
       return ListView(
@@ -132,9 +135,21 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
         trailing: month,
         child: DashTiles(
           children: [
-            DashStat(value: '${d.orders.pending}', label: 'Pending', dot: kWarn),
-            DashStat(value: '${d.orders.accepted}', label: 'Accepted', dot: kDone),
-            DashStat(value: '${d.orders.rejected}', label: 'Rejected', dot: kOverdue),
+            DashStat(
+              value: '${d.orders.pending}',
+              label: 'Pending',
+              dot: kWarn,
+            ),
+            DashStat(
+              value: '${d.orders.accepted}',
+              label: 'Accepted',
+              dot: kDone,
+            ),
+            DashStat(
+              value: '${d.orders.rejected}',
+              label: 'Rejected',
+              dot: kOverdue,
+            ),
             DashStat(value: '${d.orders.all}', label: 'Total'),
           ],
         ),
@@ -151,8 +166,16 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
             DashTiles(
               children: [
                 DashStat(value: '${vm.done}', label: 'Done', dot: kDone),
-                DashStat(value: '${vm.pending}', label: 'Pending', hollow: true),
-                DashStat(value: '${vm.overdue}', label: 'Overdue', dot: kOverdue),
+                DashStat(
+                  value: '${vm.pending}',
+                  label: 'Pending',
+                  hollow: true,
+                ),
+                DashStat(
+                  value: '${vm.overdue}',
+                  label: 'Overdue',
+                  dot: kOverdue,
+                ),
                 DashStat(value: '${vm.missed}', label: 'Missed', dot: kMissed),
               ],
             ),
@@ -160,7 +183,10 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
               const SizedBox(height: 14),
               const DashLabel('Sales dengan kunjungan terlewat'),
               DashCard(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Column(
                   children: [
                     for (var i = 0; i < d.behindSales.length; i++) ...[
@@ -254,16 +280,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
       child: Stack(
         children: [
           // Lingkaran dekoratif halus.
-          Positioned(
-            right: -40,
-            top: -50,
-            child: _circle(150, 0.08),
-          ),
-          Positioned(
-            right: 30,
-            bottom: -60,
-            child: _circle(110, 0.06),
-          ),
+          Positioned(right: -40, top: -50, child: _circle(150, 0.08)),
+          Positioned(right: 30, bottom: -60, child: _circle(110, 0.06)),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -328,6 +346,17 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                   _heroMetric('${o.pending}', 'Pending'),
                 ],
               ),
+              if (d.revenueTrend.length > 1) ...[
+                Divider(height: 28, color: Colors.white.withValues(alpha: 0.2)),
+                RevenueTrendChart(points: d.revenueTrend),
+              ],
+              if (d.salesPerformance.isNotEmpty)
+                _Section(
+                  icon: Icons.emoji_events_rounded,
+                  title: 'Performa sales',
+                  trailing: month,
+                  child: SalesLeaderboard(items: d.salesPerformance),
+                ),
             ],
           ),
         ],
@@ -336,60 +365,60 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   }
 
   Widget _circle(double size, double alpha) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withValues(alpha: alpha),
-        ),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: alpha),
+    ),
+  );
 
   Widget _heroPill(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          text,
-          style: GoogleFonts.poppins(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: GoogleFonts.poppins(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+    ),
+  );
 
   Widget _heroMetric(String value, String label) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                height: 1.1,
-              ),
-            ),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                color: Colors.white.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            height: 1.1,
+          ),
         ),
-      );
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _heroDivider() => Container(
-        width: 1,
-        height: 28,
-        margin: const EdgeInsets.symmetric(horizontal: 14),
-        color: Colors.white.withValues(alpha: 0.22),
-      );
+    width: 1,
+    height: 28,
+    margin: const EdgeInsets.symmetric(horizontal: 14),
+    color: Colors.white.withValues(alpha: 0.22),
+  );
 
   // ───────────────────────── Kunjungan hari ini ─────────────────────────
 
@@ -545,7 +574,11 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
               padding: const EdgeInsets.only(top: 14),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: kDone, size: 16),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: kDone,
+                    size: 16,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Semua order sudah diproses.',
@@ -636,10 +669,10 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   // ───────────────────────── Sales terlewat ─────────────────────────
 
   Widget _hairline() => Divider(
-        height: 1,
-        thickness: 1,
-        color: context.palette.glassBorder.withValues(alpha: 0.6),
-      );
+    height: 1,
+    thickness: 1,
+    color: context.palette.glassBorder.withValues(alpha: 0.6),
+  );
 
   Widget _behindRow(BehindSales s) {
     final p = context.palette;
@@ -734,7 +767,10 @@ class _Section extends StatelessWidget {
             ),
             if (trailing != null)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: p.glassBorder.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(10),

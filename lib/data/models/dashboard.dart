@@ -102,9 +102,63 @@ class BehindSales {
   );
 }
 
+/// Omzet satu bulan (untuk grafik tren).
+class RevenuePoint {
+  const RevenuePoint({
+    required this.month,
+    required this.revenue,
+    required this.orders,
+  });
+
+  /// Tanggal 1 bulan yang bersangkutan.
+  final DateTime month;
+  final int revenue;
+  final int orders;
+
+  factory RevenuePoint.fromJson(Map<String, dynamic> j) {
+    final parts = '${j['month']}'.split('-');
+    final year = int.tryParse(parts.first) ?? 1970;
+    final mon = parts.length > 1 ? int.tryParse(parts[1]) ?? 1 : 1;
+    return RevenuePoint(
+      month: DateTime(year, mon),
+      revenue: _int(j['revenue']),
+      orders: _int(j['orders']),
+    );
+  }
+}
+
+/// Kinerja satu sales bulan ini (dari order accepted).
+class SalesPerformance {
+  const SalesPerformance({
+    required this.id,
+    required this.name,
+    required this.revenue,
+    required this.quantity,
+    required this.orders,
+  });
+
+  final int id;
+  final String name;
+  final int revenue;
+
+  /// Total barang (box) yang terjual.
+  final int quantity;
+  final int orders;
+
+  factory SalesPerformance.fromJson(Map<String, dynamic> j) => SalesPerformance(
+    id: _int(j['id']),
+    name: '${j['name'] ?? '-'}',
+    revenue: _int(j['revenue']),
+    quantity: _int(j['quantity']),
+    orders: _int(j['orders']),
+  );
+}
+
 class ManagerDashboard {
   const ManagerDashboard({
     required this.orders,
+    required this.revenueTrend,
+    required this.salesPerformance,
     required this.pendingTotal,
     required this.pendingList,
     required this.visitsToday,
@@ -119,6 +173,8 @@ class ManagerDashboard {
   });
 
   final OrderStats orders;
+  final List<RevenuePoint> revenueTrend;
+  final List<SalesPerformance> salesPerformance;
   final int pendingTotal;
   final List<PendingOrder> pendingList;
   final VisitStats visitsToday;
@@ -139,6 +195,12 @@ class ManagerDashboard {
 
     return ManagerDashboard(
       orders: OrderStats.fromJson(orders),
+      revenueTrend: _list(j['revenue_trend'])
+          .map(RevenuePoint.fromJson)
+          .toList(),
+      salesPerformance: _list(j['sales_performance'])
+          .map(SalesPerformance.fromJson)
+          .toList(),
       pendingTotal: _int(orders['pending_total']),
       pendingList: _list(orders['pending_list'])
           .map(PendingOrder.fromJson)
