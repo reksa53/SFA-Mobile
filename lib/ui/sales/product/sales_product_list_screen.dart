@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-
+import 'package:google_fonts/google_fonts.dart';
 import '../../../data/models/product.dart';
 import '../../../data/services/product_service.dart';
 import '/utils/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '/ui/core/widgets/common.dart';
-import '../../manager/product/product_detail_screen.dart';
+import '/ui/core/widgets/list_board.dart';
 import '/ui/core/widgets/manager_header.dart';
+import '../../manager/product/product_detail_screen.dart';
 
 // Product List untuk role sales: hanya baca, tanpa tambah/filter.
 class SalesProductListScreen extends StatefulWidget {
@@ -28,7 +29,6 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
   void initState() {
     super.initState();
     _svc.loadFirstPage();
-    // dekat dasar list: ambil halaman berikutnya
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 300) _svc.loadMore();
     });
@@ -58,7 +58,6 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
     setState(() {
       if (!_brands.remove(b)) _brands.add(b);
     });
-    // filter jalan di aplikasi, jadi semua halaman harus ada
     if (_brands.isNotEmpty) _svc.loadRest();
   }
 
@@ -68,69 +67,70 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
         builder: (context, _) {
           final all = _svc.active;
           final shown = all.where(_match).toList();
-
           final p = context.palette;
-
           return ThemedPage(
             child: Scaffold(
-            backgroundColor: p.bg,
-            body: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ManagerHeader(
-  title: 'Product List',
-  searchOpen: _searching,
-  searchController: _search,
-  onSearchToggle: _toggleSearch,
-  onSearchChanged: (v) {
-    setState(() {});
-    if (v.trim().isNotEmpty) _svc.loadRest();
-  },
-  searchHint: 'Cari nama atau SKU...',
-  padding: EdgeInsets.zero, // layar ini sudah punya Padding 24 di luar
-),
-                  const SizedBox(height: 16),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(children: [
-                      for (final b in _svc.chipBrands)
-                        GestureDetector(
-                          onTap: () => _flipBrand(b),
-                          child: Container(
-                            height: 26,
-                            margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _brands.contains(b) ? AppColors.red : p.chip,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Text(
-                              b,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _brands.contains(b) ? AppColors.white : p.onSurface,
+              backgroundColor: p.bg,
+              body: SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ManagerHeader(
+                      title: 'Product List',
+                      searchOpen: _searching,
+                      searchController: _search,
+                      onSearchToggle: _toggleSearch,
+                      onSearchChanged: (v) {
+                        setState(() {});
+                        if (v.trim().isNotEmpty) _svc.loadRest();
+                      },
+                      searchHint: 'Cari nama atau SKU...',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (final b in _svc.chipBrands)
+                            GestureDetector(
+                              onTap: () => _flipBrand(b),
+                              child: Container(
+                                height: 26,
+                                margin: const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _brands.contains(b) ? AppColors.red : p.chip,
+                                  borderRadius: BorderRadius.circular(13),
+                                ),
+                                child: Text(
+                                  b,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: _brands.contains(b) ? AppColors.white : p.onSurface,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(color: p.surface, border: p.surfaceBorder, borderRadius: BorderRadius.circular(24)),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
+                        ]),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: ListBoard(
                         child: shown.isEmpty
                             ? Center(
                                 child: (_svc.loading || _svc.loadingMore)
                                     ? const CircularProgressIndicator(color: AppColors.red)
-                                    : Text(_svc.error ?? 'Produk tidak ditemukan',
+                                    : Text(
+                                        _svc.error ?? 'Produk tidak ditemukan',
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.black)),
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w600,
+                                          color: p.onSurface,
+                                        ),
+                                      ),
                               )
                             : ScrollConfiguration(
                                 behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
@@ -143,8 +143,7 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                                     physics: const ClampingScrollPhysics(),
                                     padding: const EdgeInsets.symmetric(vertical: 4),
                                     itemCount: shown.length + (_svc.loadingMore ? 1 : 0),
-                                    separatorBuilder: (_, __) =>
-                                        const Divider(height: 1, indent: 14, endIndent: 14),
+                                    separatorBuilder: (_, _) => const ListBoardDivider(),
                                     itemBuilder: (_, i) => i == shown.length
                                         ? const Padding(
                                             padding: EdgeInsets.all(16),
@@ -152,7 +151,10 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                                               child: SizedBox(
                                                 width: 24,
                                                 height: 24,
-                                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.red),
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: AppColors.red,
+                                                ),
                                               ),
                                             ),
                                           )
@@ -161,7 +163,10 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                                             onTap: () => Navigator.push(
                                               context,
                                               MaterialPageRoute(
-                                                builder: (_) => ProductDetailScreen(product: shown[i], canEdit: false),
+                                                builder: (_) => ProductDetailScreen(
+                                                  product: shown[i],
+                                                  canEdit: false,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -170,18 +175,16 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                               ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    // angka dari server (semua produk), bukan dari halaman yang sudah termuat
-                    Expanded(child: _Stat('Available', _svc.stat('available'))),
-                    const SizedBox(width: 24),
-                    Expanded(child: _Stat('Near Expired', _svc.stat('near_expired'))),
-                  ]),
-                  const SizedBox(height: 16),
-                ]),
+                    // 2 item bertumpuk di sisi kiri
+                    ListStatFooter(
+                      items: [
+                        ListStatItem('Available', _svc.stat('available')),
+                        ListStatItem('Near Expired', _svc.stat('near_expired')),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },
@@ -196,6 +199,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pal = context.palette;
     final p = product;
     final out = p.stock == 0;
     final exp = p.nearestExpiry;
@@ -205,23 +209,29 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(children: [
           ProductThumb(p.photoUrl),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.black)),
+              Text(
+                p.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: pal.onSurface,
+                ),
+              ),
               const SizedBox(height: 2),
               Text.rich(
                 TextSpan(
-                  style: const TextStyle(fontSize: 11, color: kTextMuted),
+                  style: GoogleFonts.poppins(fontSize: 11.5, color: pal.onSurfaceMuted),
                   children: [
                     TextSpan(text: '${p.sku} · EXP. '),
                     TextSpan(
                       text: exp == null ? '-' : fmtDate(exp),
                       style: p.nearExpired
-                          ? const TextStyle(color: AppColors.red, fontWeight: FontWeight.bold)
+                          ? const TextStyle(color: AppColors.red, fontWeight: FontWeight.w600)
                           : null,
                     ),
                   ],
@@ -229,45 +239,34 @@ class _Row extends StatelessWidget {
               ),
             ]),
           ),
+          const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Container(
               width: 72,
-              height: 30,
+              height: 28,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.grey, borderRadius: BorderRadius.circular(8)),
               child: Text(
                 out ? 'Out of stock' : '${p.stock} ${p.unit}',
-                style: TextStyle(fontSize: out ? 10 : 13, fontWeight: FontWeight.bold, color: AppColors.black),
+                style: GoogleFonts.poppins(
+                  fontSize: out ? 9.5 : 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.black,
+                ),
               ),
             ),
             const SizedBox(height: 4),
-            Text(fmtRp(p.price),
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.black)),
+            Text(
+              fmtRp(p.price),
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: pal.onSurface,
+              ),
+            ),
           ]),
         ]),
       ),
     );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value);
-
-  final String label;
-  final int value;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Row(children: [
-      Expanded(child: Text(label, style: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.bold))),
-      Container(
-        width: 32,
-        height: 22,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: p.glassChip, borderRadius: BorderRadius.circular(8)),
-        child: Text('$value', style: TextStyle(color: p.text, fontSize: 11)),
-      ),
-    ]);
   }
 }

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:sfa_mobile/data/models/customer_store.dart';
 import 'package:sfa_mobile/data/services/customer_service.dart';
-
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/list_board.dart';
+import '../../core/widgets/manager_header.dart';
 import '../../manager/customer/add_customer_screen.dart';
 import '../../manager/customer/customer_detail_screen.dart';
 import '../../manager/customer/customer_list_widgets.dart';
-import '../../core/widgets/manager_header.dart';
 
 // Supaya file lain yang mengimpor layar ini tetap menemukan CustomerStore.
 export 'package:sfa_mobile/data/models/customer_store.dart';
@@ -97,7 +99,7 @@ class _SalesCustomerListScreenState extends State<SalesCustomerListScreen> {
     final added = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => const AddCustomerScreen()));
-    if (added == true) _load(); // ambil ulang dari server
+    if (added == true) _load();
   }
 
   Future<void> _openDetail(CustomerStore store) async {
@@ -112,54 +114,59 @@ class _SalesCustomerListScreenState extends State<SalesCustomerListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final stores = _filtered;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            ManagerHeader(
-              title: 'Customer',
-              searchOpen: _searching,
-              searchController: _search,
-              onSearchToggle: _toggleSearch,
-              onSearchChanged: (v) => setState(() => _query = v),
-              searchHint: 'Search store...',
-              actions: [
-                if (widget.canEdit) GestureDetector(
-                  onTap: _onAddStore,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.red,
-                      borderRadius: BorderRadius.circular(12),
+    return ThemedPage(
+      child: Scaffold(
+        backgroundColor: p.bg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              ManagerHeader(
+                title: 'Customer',
+                searchOpen: _searching,
+                searchController: _search,
+                onSearchToggle: _toggleSearch,
+                onSearchChanged: (v) => setState(() => _query = v),
+                searchHint: 'Search store...',
+                actions: [
+                  if (widget.canEdit)
+                    GestureDetector(
+                      onTap: _onAddStore,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.red,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.add, color: AppColors.white),
+                      ),
                     ),
-                    child: const Icon(Icons.add, color: AppColors.white),
-                  ),
+                ],
+              ),
+              Expanded(
+                child: ListBoard(
+                  child: _buildBody(stores),
                 ),
-              ],
-            ),
-            CustomerSubtitle(count: _stores.length),
-            Expanded(
-              child: _buildBody(stores),
-            ),
-            CustomerBottomBar(
-              count: _stores.length,
-              label: widget.canEdit ? 'All Store' : 'My Store',
-              onAddStore: null, // tombol tambah ada di header
-            ),
-            // Ruang agar tidak tertutup FloatingNavBar (tinggi 64 + margin).
-            const SizedBox(height: 104),
-          ],
+              ),
+              ListStatFooter(
+                items: [
+                  ListStatItem(
+                    widget.canEdit ? 'All Store' : 'My Store',
+                    _stores.length,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildBody(List<CustomerStore> stores) {
+    final p = context.palette;
     if (_loading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.red),
@@ -170,7 +177,10 @@ class _SalesCustomerListScreenState extends State<SalesCustomerListScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            customerListMessage('Failed to load customers'),
+            Text(
+              'Failed to load customers',
+              style: GoogleFonts.poppins(color: p.onSurface),
+            ),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _retry,
@@ -185,18 +195,33 @@ class _SalesCustomerListScreenState extends State<SalesCustomerListScreen> {
       );
     }
     if (stores.isEmpty) {
-      return customerListMessage(
-        _stores.isEmpty
-            ? (widget.canEdit
-                  ? 'No customers yet'
-                  : 'No customers have been assigned to you yet')
-            : 'No store found',
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            _stores.isEmpty
+                ? (widget.canEdit
+                      ? 'No customers yet'
+                      : 'No customers have been assigned to you yet')
+                : 'No store found',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(color: p.onSurface),
+          ),
+        ),
       );
     }
-    return CustomerListCard(
-      stores: stores,
+    return RefreshIndicator(
+      color: AppColors.red,
       onRefresh: _load,
-      onTap: _openDetail,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        itemCount: stores.length,
+        separatorBuilder: (_, _) => const ListBoardDivider(),
+        itemBuilder: (_, i) => CustomerStoreRow(
+          store: stores[i],
+          onTap: () => _openDetail(stores[i]),
+        ),
+      ),
     );
   }
 }

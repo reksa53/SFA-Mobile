@@ -1,11 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:sfa_mobile/data/models/customer_store.dart';
 import 'package:sfa_mobile/data/models/order.dart';
 import 'package:sfa_mobile/data/services/customer_service.dart';
 import 'package:sfa_mobile/data/services/order_service.dart';
 import 'package:sfa_mobile/ui/core/theme/app_colors.dart';
 import 'package:sfa_mobile/ui/core/theme/app_theme.dart';
+import 'package:sfa_mobile/ui/core/widgets/list_board.dart';
 import 'package:sfa_mobile/ui/core/widgets/manager_header.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_summary.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_tile.dart';
@@ -44,12 +46,12 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
   }
 
   void _toggleSearch() => setState(() {
-    _searchOpen = !_searchOpen;
-    if (!_searchOpen) {
-      _search.clear();
-      _query = '';
-    }
-  });
+        _searchOpen = !_searchOpen;
+        if (!_searchOpen) {
+          _search.clear();
+          _query = '';
+        }
+      });
 
   String _orderText(Order o) => '${o.storeName} ${o.invoice ?? ''}'.toLowerCase();
 
@@ -92,124 +94,104 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
       return;
     }
     if (!mounted) return;
-
     final store = await showStorePicker(context, stores);
     if (store == null || store.id == null || !mounted) return;
-
     final created = await Navigator.of(context).push<Order>(
       MaterialPageRoute(builder: (_) => OrderCartScreen(store: store)),
     );
     if (created == null || !mounted) return;
-
     _load();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Order terkirim')),
     );
   }
 
+  Widget _body() {
+    final p = context.palette;
+    final shown = _shown;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.red));
+    }
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error!, style: GoogleFonts.poppins(color: p.onSurface)),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _load,
+              style: TextButton.styleFrom(foregroundColor: AppColors.red),
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (shown.isEmpty) {
+      return Center(
+        child: Text(
+          'Belum ada order',
+          style: GoogleFonts.poppins(color: p.onSurface),
+        ),
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      itemCount: shown.length,
+      separatorBuilder: (_, _) => const ListBoardDivider(),
+      itemBuilder: (_, i) => OrderTile(
+        number: i + 1,
+        order: shown[i],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final shown = _shown;
-
     return ThemedPage(
-      child: SafeArea(
-        child: Column(
-          children: [
-            ManagerHeader(
-              title: 'Sales Order',
-              searchOpen: _searchOpen,
-              searchController: _search,
-              onSearchToggle: _toggleSearch,
-              onSearchChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-              searchHint: 'Cari order...',
-              actions: [
-                GestureDetector(
-                  onTap: _addOrder,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.red,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.add, color: AppColors.white),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Expanded(
-              child: _loading
-                  ? Center(child: CircularProgressIndicator(color: p.text))
-                  : _error != null
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, style: TextStyle(color: p.text)),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: _load,
-                            style: TextButton.styleFrom(
-                              foregroundColor: p.text,
-                            ),
-                            child: const Text('Coba lagi'),
-                          ),
-                        ],
+      child: Scaffold(
+        backgroundColor: p.bg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              ManagerHeader(
+                title: 'Sales Order',
+                searchOpen: _searchOpen,
+                searchController: _search,
+                onSearchToggle: _toggleSearch,
+                onSearchChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                searchHint: 'Cari order...',
+                actions: [
+                  GestureDetector(
+                    onTap: _addOrder,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.red,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                    )
-                  : Column(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 20),
-                            decoration: BoxDecoration(
-                              color: p.surface,
-                              borderRadius: BorderRadius.circular(24),
-                              border: p.surfaceBorder,
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: ListView.separated(
-                              padding: EdgeInsets.zero,
-                              itemCount: shown.length,
-                              separatorBuilder: (_, _) =>
-                                  Divider(height: 1, color: p.divider),
-                              itemBuilder: (_, i) => OrderTile(
-                                number: i + 1,
-                                order: shown[i],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Column(
-                                children: [
-                                  OrderStat(
-                                    label: 'Semua order',
-                                    value: _summary.all,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  OrderStat(
-                                    label: 'disetujui',
-                                    value: _summary.accepted,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      child: const Icon(Icons.add, color: AppColors.white),
                     ),
-            ),
-            const SizedBox(height: 12),
-          ],
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListBoard(
+                  child: _body(),
+                ),
+              ),
+              // 2 item bertumpuk di sisi kiri
+              ListStatFooter(
+                items: [
+                  ListStatItem('Semua order', _summary.all),
+                  ListStatItem('Disetujui', _summary.accepted),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
