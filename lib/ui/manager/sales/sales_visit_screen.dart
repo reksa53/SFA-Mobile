@@ -192,6 +192,20 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                 onSearchToggle: _toggleSearch,
                 onSearchChanged: (_) => setState(() {}),
                 searchHint: 'Search sales...',
+                actions: [
+                  GestureDetector(
+                    onTap: _addSales,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.red,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.add, color: AppColors.white),
+                    ),
+                  ),
+                ],
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
@@ -240,33 +254,6 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                           ),
                         ),
                       ],
-                    ),
-                    SizedBox(
-                      height: 32,
-                      child: FilledButton(
-                        onPressed: _addSales,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.red,
-                          foregroundColor: AppColors.white,
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          shape: const StadiumBorder(),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Add Sales',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.add_circle, size: 16),
-                          ],
-                        ),
-                      ),
                     ),
                   ],
                 ),

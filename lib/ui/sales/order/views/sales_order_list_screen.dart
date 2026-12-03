@@ -5,7 +5,6 @@ import 'package:sfa_mobile/data/models/order.dart';
 import 'package:sfa_mobile/data/services/customer_service.dart';
 import 'package:sfa_mobile/data/services/order_service.dart';
 import 'package:sfa_mobile/ui/core/theme/app_colors.dart';
-import 'package:sfa_mobile/ui/core/theme/app_text_styles.dart';
 import 'package:sfa_mobile/ui/core/theme/app_theme.dart';
 import 'package:sfa_mobile/ui/core/widgets/manager_header.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_summary.dart';
@@ -124,6 +123,20 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
               onSearchToggle: _toggleSearch,
               onSearchChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
               searchHint: 'Cari order...',
+              actions: [
+                GestureDetector(
+                  onTap: _addOrder,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.red,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.add, color: AppColors.white),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Expanded(
@@ -188,25 +201,6 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
                                     value: _summary.accepted,
                                   ),
                                 ],
-                              ),
-                              FilledButton(
-                                onPressed: _addOrder,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: p.surface,
-                                  side: p.isDark
-                                      ? null
-                                      : BorderSide(color: p.divider),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                child: Text(
-                                  'Add Order',
-                                  style: AppTextStyles.navLabel.copyWith(
-                                    fontSize: 14,
-                                    color: AppColors.red,
-                                  ),
-                                ),
                               ),
                             ],
                           ),

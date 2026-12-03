@@ -127,6 +127,20 @@ class _SalesCustomerListScreenState extends State<SalesCustomerListScreen> {
               onSearchToggle: _toggleSearch,
               onSearchChanged: (v) => setState(() => _query = v),
               searchHint: 'Search store...',
+              actions: [
+                if (widget.canEdit) GestureDetector(
+                  onTap: _onAddStore,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.red,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.add, color: AppColors.white),
+                  ),
+                ),
+              ],
             ),
             CustomerSubtitle(count: _stores.length),
             Expanded(
@@ -135,8 +149,7 @@ class _SalesCustomerListScreenState extends State<SalesCustomerListScreen> {
             CustomerBottomBar(
               count: _stores.length,
               label: widget.canEdit ? 'All Store' : 'My Store',
-              // Sales tidak bisa menambah customer.
-              onAddStore: widget.canEdit ? _onAddStore : null,
+              onAddStore: null, // tombol tambah ada di header
             ),
             // Ruang agar tidak tertutup FloatingNavBar (tinggi 64 + margin).
             const SizedBox(height: 104),

@@ -119,6 +119,20 @@ final _search = TextEditingController();
   onSearchChanged: (v) => setState(() => _query = v),
   searchHint: 'Cari toko...',
   padding: const EdgeInsets.all(16), // sama dengan margin kartu di bawahnya
+  actions: [
+    if (widget.canEdit) GestureDetector(
+      onTap: _onAddStore,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppColors.red,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.add, color: AppColors.white),
+      ),
+    ),
+  ],
 ),
               Expanded(
                 child: Container(
@@ -135,8 +149,6 @@ final _search = TextEditingController();
               _BottomBar(
                 count: _stores.length,
                 label: widget.canEdit ? 'All Store' : 'My Store',
-                // Sales tidak bisa menambah customer.
-                onAddStore: widget.canEdit ? _onAddStore : null,
               ),
               // Ruang agar tidak tertutup FloatingNavBar (tinggi 64 + margin).
               const SizedBox(height: 96),
@@ -326,20 +338,14 @@ class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.count,
     required this.label,
-    required this.onAddStore,
   });
 
   final int count;
   final String label;
 
-  /// Null = tombol Add Store disembunyikan (tampilan sales).
-  final VoidCallback? onAddStore;
-
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final add = onAddStore;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       child: Row(
@@ -368,34 +374,6 @@ class _BottomBar extends StatelessWidget {
               ),
             ),
           ),
-          const Spacer(),
-          if (add != null)
-            Material(
-              color: AppColors.red,
-              borderRadius: BorderRadius.circular(20),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: add,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Add Store',
-                        style: TextStyle(
-                          color: AppColors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      SizedBox(width: 6),
-                      Icon(Icons.add_circle, color: AppColors.white, size: 14),
-                    ],
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
