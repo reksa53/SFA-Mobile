@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:sfa_mobile/data/models/customer_store.dart';
 import 'package:sfa_mobile/data/services/customer_service.dart';
-
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/list_board.dart';
+import '../../core/widgets/manager_header.dart';
 import 'add_customer_screen.dart';
 import 'customer_detail_screen.dart';
-import '../../core/widgets/manager_header.dart';
 
 // Supaya file lain yang mengimpor layar ini tetap menemukan CustomerStore.
 export 'package:sfa_mobile/data/models/customer_store.dart';
@@ -29,13 +30,14 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   bool _failed = false;
   bool _searching = false;
   String _query = '';
-final _search = TextEditingController();
+  final _search = TextEditingController();
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
   }
+
   @override
   void initState() {
     super.initState();
@@ -82,7 +84,7 @@ final _search = TextEditingController();
         .toList();
   }
 
-    void _toggleSearch() {
+  void _toggleSearch() {
     setState(() {
       _searching = !_searching;
       if (!_searching) {
@@ -103,55 +105,48 @@ final _search = TextEditingController();
   Widget build(BuildContext context) {
     final p = context.palette;
     final stores = _filtered;
-
     return ThemedPage(
       child: Scaffold(
-        backgroundColor: p.bgDeep,
+        backgroundColor: p.bg,
         body: SafeArea(
-          bottom: false,
           child: Column(
             children: [
-             ManagerHeader(
-  title: 'Customer',
-  searchOpen: _searching,
-  searchController: _search,
-  onSearchToggle: _toggleSearch,
-  onSearchChanged: (v) => setState(() => _query = v),
-  searchHint: 'Cari toko...',
-  padding: const EdgeInsets.all(16), // sama dengan margin kartu di bawahnya
-  actions: [
-    if (widget.canEdit) GestureDetector(
-      onTap: _onAddStore,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: AppColors.red,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Icon(Icons.add, color: AppColors.white),
-      ),
-    ),
-  ],
-),
+              ManagerHeader(
+                title: 'Customer',
+                searchOpen: _searching,
+                searchController: _search,
+                onSearchToggle: _toggleSearch,
+                onSearchChanged: (v) => setState(() => _query = v),
+                searchHint: 'Cari toko...',
+                actions: [
+                  if (widget.canEdit)
+                    GestureDetector(
+                      onTap: _onAddStore,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.red,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.add, color: AppColors.white),
+                      ),
+                    ),
+                ],
+              ),
               Expanded(
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: p.surfaceBorder,
-                  ),
-                  clipBehavior: Clip.antiAlias,
+                child: ListBoard(
                   child: _buildBody(stores),
                 ),
               ),
-              _BottomBar(
-                count: _stores.length,
-                label: widget.canEdit ? 'All Store' : 'My Store',
+              ListStatFooter(
+                items: [
+                  ListStatItem(
+                    widget.canEdit ? 'All Store' : 'My Store',
+                    _stores.length,
+                  ),
+                ],
               ),
-              // Ruang agar tidak tertutup FloatingNavBar (tinggi 64 + margin).
-              const SizedBox(height: 96),
             ],
           ),
         ),
@@ -161,7 +156,6 @@ final _search = TextEditingController();
 
   Widget _buildBody(List<CustomerStore> stores) {
     final p = context.palette;
-
     if (_loading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.red),
@@ -174,7 +168,7 @@ final _search = TextEditingController();
           children: [
             Text(
               'Gagal memuat data customer',
-              style: TextStyle(color: p.onSurface),
+              style: GoogleFonts.poppins(color: p.onSurface),
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -197,7 +191,7 @@ final _search = TextEditingController();
                       : 'Belum ada customer yang ditugaskan ke kamu')
                 : 'Toko tidak ditemukan',
             textAlign: TextAlign.center,
-            style: TextStyle(color: p.onSurface),
+            style: GoogleFonts.poppins(color: p.onSurface),
           ),
         ),
       );
@@ -208,13 +202,7 @@ final _search = TextEditingController();
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: stores.length,
-        separatorBuilder: (_, _) => Divider(
-          height: 1,
-          thickness: 1,
-          indent: 12,
-          endIndent: 12,
-          color: p.divider,
-        ),
+        separatorBuilder: (_, _) => const ListBoardDivider(),
         itemBuilder: (_, i) => _StoreTile(
           store: stores[i],
           canEdit: widget.canEdit,
@@ -224,8 +212,6 @@ final _search = TextEditingController();
     );
   }
 }
-
-
 
 class _StoreTile extends StatelessWidget {
   const _StoreTile({
@@ -244,12 +230,11 @@ class _StoreTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final photo = store.photoUrl;
-    final detailStyle = TextStyle(
-      fontSize: 10,
-      fontWeight: FontWeight.w500,
-      color: p.onSurface,
+    final detailStyle = GoogleFonts.poppins(
+      fontSize: 11.5,
+      fontWeight: FontWeight.w400,
+      color: p.onSurfaceMuted,
     );
-
     return InkWell(
       onTap: () async {
         await Navigator.of(context).push(
@@ -260,12 +245,12 @@ class _StoreTile extends StatelessWidget {
         onReturn();
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               child: Container(
                 width: 44,
                 height: 44,
@@ -287,7 +272,7 @@ class _StoreTile extends StatelessWidget {
                       ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,9 +281,9 @@ class _StoreTile extends StatelessWidget {
                     store.storeName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                       color: p.onSurface,
                     ),
                   ),
@@ -313,11 +298,13 @@ class _StoreTile extends StatelessWidget {
                           style: detailStyle,
                         ),
                       ),
-                      if (store.phone.isNotEmpty)
+                      if (store.phone.isNotEmpty) ...[
+                        const SizedBox(width: 8),
                         Text(store.phone, style: detailStyle),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     store.address,
                     maxLines: 1,
@@ -329,52 +316,6 @@ class _StoreTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.count,
-    required this.label,
-  });
-
-  final int count;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: p.text,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: p.chip,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '$count',
-              style: TextStyle(
-                color: p.onChip,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:sfa_mobile/ui/core/theme/app_text_styles.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:sfa_mobile/ui/core/theme/app_theme.dart';
+import 'package:sfa_mobile/ui/core/widgets/list_board.dart';
 
 class OrderSummary extends StatelessWidget {
   const OrderSummary({
@@ -18,27 +19,13 @@ class OrderSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            children: [
-              OrderStat(label: 'All Order', value: all),
-              const SizedBox(height: 8),
-              OrderStat(label: 'Pending', value: pending),
-            ],
-          ),
-          Column(
-            children: [
-              OrderStat(label: 'Accepted', value: accepted),
-              const SizedBox(height: 8),
-              OrderStat(label: 'Rejected', value: rejected),
-            ],
-          ),
-        ],
-      ),
+    return ListStatFooter(
+      items: [
+        ListStatItem('All Order', all),
+        ListStatItem('Pending', pending),
+        ListStatItem('Accepted', accepted),
+        ListStatItem('Rejected', rejected),
+      ],
     );
   }
 }
@@ -52,29 +39,40 @@ class OrderStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-
-    return SizedBox(
-      width: 130,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
             label,
-            style: AppTextStyles.navLabel.copyWith(fontSize: 14, color: p.text),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: p.badge,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              '$value',
-              style: AppTextStyles.navLabel.copyWith(color: p.onChip),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: p.text,
             ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          constraints: const BoxConstraints(minWidth: 32),
+          height: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: p.glassChip,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '$value',
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: p.text,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

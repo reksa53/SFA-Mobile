@@ -2,13 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sfa_mobile/data/services/sales_service.dart';
-
 import '../../../data/models/sales.dart';
 import '../../../data/models/visit.dart';
 import '../../../data/repositories/sales_visit_repository.dart';
 import '../../../utils/date_id.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/list_board.dart';
 import '../../core/widgets/manager_header.dart';
 import 'add_sales_screen.dart';
 import 'sales_avatar.dart';
@@ -17,18 +17,13 @@ import 'visit_screen.dart';
 /// Ringkasan kunjungan satu sales pada bulan berjalan.
 class _Ringkasan {
   const _Ringkasan({required this.total, required this.selesai});
-
   final int total;
   final int selesai;
-
   double get persen => total == 0 ? 0 : selesai / total;
 }
 
 /// Tab "Sales & Visit" milik Manager: daftar sales beserta progres kunjungan
 /// bulan ini. Ketuk satu sales -> VisitScreen.
-///
-/// Daftar sales diambil dari API (GET /sales). Data kunjungan masih lewat
-/// repository.
 class SalesVisitScreen extends StatefulWidget {
   const SalesVisitScreen({
     super.key,
@@ -56,9 +51,6 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
     _load();
   }
 
-  // Tab yang tidak sedang tampil "dimatikan" (TickerMode = false) tapi tetap
-  // hidup. Saat tab dibuka lagi, ambil ulang data supaya perubahan dari tab
-  // lain (mis. Customer) langsung terlihat.
   bool _tabAktif = true;
 
   @override
@@ -86,8 +78,6 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
     return _Ringkasan(total: bulan.length, selesai: selesai);
   }
 
-  /// Kunjungan satu sales. Kalau gagal, anggap kosong supaya daftar sales
-  /// tetap tampil (kunjungan belum terhubung ke API).
   Future<List<Visit>> _visitsOf(int salesId) async {
     try {
       return await widget.repository.getVisits(salesId);
@@ -136,9 +126,9 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
   }
 
   void _toggleSearch() => setState(() {
-    _searching = !_searching;
-    if (!_searching) _search.clear();
-  });
+        _searching = !_searching;
+        if (!_searching) _search.clear();
+      });
 
   List<Sales> get _shown {
     final q = _search.text.trim().toLowerCase();
@@ -164,7 +154,6 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
       MaterialPageRoute(builder: (_) => const AddSalesScreen()),
     );
     if (baru == null || !mounted) return;
-    // Ambil ulang dari server supaya daftar selalu sama dengan database.
     await _load();
     if (!mounted) return;
     ScaffoldMessenger.of(
@@ -176,9 +165,6 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final now = DateTime.now();
-
-    // SafeArea ikut menyisakan ruang untuk navbar melayang (extendBody di
-    // TabShell), jadi footer berhenti tepat di atas navbar.
     return ThemedPage(
       child: Scaffold(
         backgroundColor: p.bg,
@@ -214,49 +200,21 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                   child: Text(
                     '${_sales.length} sales · ${namaBulan(now.month)} ${now.year}',
                     style: GoogleFonts.poppins(
-                      fontSize: 13,
+                      fontSize: 12.5,
                       color: p.textMuted,
                     ),
                   ),
                 ),
               ),
-              Expanded(child: _buildList()),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'All Sales',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: p.text,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.glassChip,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${_sales.length}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: p.text,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              Expanded(
+                child: ListBoard(
+                  child: _buildList(),
                 ),
+              ),
+              ListStatFooter(
+                items: [
+                  ListStatItem('All Sales', _sales.length),
+                ],
               ),
             ],
           ),
@@ -267,7 +225,6 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
 
   Widget _buildList() {
     final p = context.palette;
-
     if (_loading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.red),
@@ -280,7 +237,7 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
           children: [
             Text(
               'Failed to load sales',
-              style: GoogleFonts.poppins(color: p.text),
+              style: GoogleFonts.poppins(color: p.onSurface),
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -300,43 +257,24 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
       return Center(
         child: Text(
           _sales.isEmpty ? 'No sales yet' : 'No sales found',
-          style: GoogleFonts.poppins(color: p.text),
+          style: GoogleFonts.poppins(color: p.onSurface),
         ),
       );
     }
-    // Daftar berada di satu kotak putih, sama seperti tab Customer, Product,
-    // dan Order. Align + shrinkWrap: kotak setinggi isinya kalau sales sedikit,
-    // dan berhenti di atas footer (lalu isinya bisa digulir) kalau sales banyak.
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-        child: Material(
-          color: p.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: p.isDark ? BorderSide.none : BorderSide(color: p.divider),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: RefreshIndicator(
-            color: AppColors.red,
-            onRefresh: _load,
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              itemCount: list.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 1, thickness: 1, color: p.divider),
-              itemBuilder: (_, i) => _SalesRow(
-                sales: list[i],
-                ringkasan:
-                    _ringkasan[list[i].id] ??
-                    const _Ringkasan(total: 0, selesai: 0),
-                onTap: () => _open(list[i]),
-              ),
-            ),
-          ),
+    return RefreshIndicator(
+      color: AppColors.red,
+      onRefresh: _load,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const ListBoardDivider(),
+        itemBuilder: (_, i) => _SalesRow(
+          sales: list[i],
+          ringkasan:
+              _ringkasan[list[i].id] ??
+              const _Ringkasan(total: 0, selesai: 0),
+          onTap: () => _open(list[i]),
         ),
       ),
     );
@@ -359,14 +297,13 @@ class _SalesRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final kosong = ringkasan.total == 0;
-
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            SalesAvatar(sales: sales, size: 48),
+            SalesAvatar(sales: sales, size: 44),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -377,12 +314,12 @@ class _SalesRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                       color: p.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 2),
                   Row(
                     children: [
                       Expanded(
@@ -421,7 +358,7 @@ class _SalesRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 6),
             const Icon(Icons.chevron_right, color: Color(0xFFB5B5B5)),
           ],
         ),
