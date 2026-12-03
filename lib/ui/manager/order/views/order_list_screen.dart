@@ -5,11 +5,11 @@ import 'package:sfa_mobile/data/services/order_service.dart';
 import 'package:sfa_mobile/ui/core/theme/app_colors.dart';
 import 'package:sfa_mobile/ui/core/theme/app_text_styles.dart';
 import 'package:sfa_mobile/ui/core/theme/app_theme.dart';
-import 'package:sfa_mobile/ui/core/widgets/search_icon_button.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_detail_sheet.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_filter_bar.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_summary.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_tile.dart';
+import 'package:sfa_mobile/ui/core/widgets/manager_header.dart';
 
 class OrderListScreen extends StatefulWidget {
   const OrderListScreen({super.key});
@@ -32,6 +32,30 @@ class _OrderListScreenState extends State<OrderListScreen> {
     super.initState();
     _load();
   }
+
+  final _search = TextEditingController();
+  bool _searchOpen = false;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() => setState(() {
+    _searchOpen = !_searchOpen;
+    if (!_searchOpen) {
+      _search.clear();
+      _query = '';
+    }
+  });
+
+  String _orderText(Order o) => '${o.storeName} ${o.salesName ?? ''} ${o.invoice ?? ''}'.toLowerCase();
+
+  List<Order> get _shown => _query.isEmpty
+      ? _orders
+      : _orders.where((o) => _orderText(o).contains(_query)).toList();
 
   Future<void> _load() async {
     setState(() {
@@ -113,7 +137,8 @@ class _OrderListScreenState extends State<OrderListScreen> {
         ),
       );
     }
-    if (_orders.isEmpty) {
+    final orders = _shown;
+    if (orders.isEmpty) {
       return Center(child: Text('Belum ada order', style: textStyle));
     }
     return Padding(
@@ -127,10 +152,10 @@ class _OrderListScreenState extends State<OrderListScreen> {
         clipBehavior: Clip.antiAlias,
         child: ListView.separated(
           padding: EdgeInsets.zero,
-          itemCount: _orders.length,
+          itemCount: orders.length,
           separatorBuilder: (_, _) => Divider(height: 1, color: p.divider),
           itemBuilder: (_, i) {
-            final o = _orders[i];
+            final o = orders[i];
             return InkWell(
               onTap: () => showOrderDetail(
                 context,
@@ -149,27 +174,17 @@ class _OrderListScreenState extends State<OrderListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-
     return ThemedPage(
       child: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Order',
-                    style: AppTextStyles.cardTitle.copyWith(
-                      fontSize: 28,
-                      color: p.text,
-                    ),
-                  ),
-                  SearchIconButton(onTap: () {}),
-                ],
-              ),
+            ManagerHeader(
+              title: 'Order',
+              searchOpen: _searchOpen,
+              searchController: _search,
+              onSearchToggle: _toggleSearch,
+              onSearchChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+              searchHint: 'Cari order...',
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),

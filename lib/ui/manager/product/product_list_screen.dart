@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '/ui/core/widgets/common.dart';
 import 'product_detail_screen.dart';
 import 'product_form_screen.dart';
+import '/ui/core/widgets/manager_header.dart';
 
 enum _Status { available, outOfStock, nearExpired }
 
@@ -180,52 +181,22 @@ class _ProductListScreenState extends State<ProductListScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(
-                      child: _searching
-                          ? Container(
-                              height: 44,
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              decoration: BoxDecoration(
-                                color: p.surface,
-                                border: p.surfaceBorder,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: TextField(
-                                controller: _search,
-                                autofocus: true,
-                                onChanged: (v) {
-                                  setState(() {});
-                                  if (v.trim().isNotEmpty) _svc.loadRest();
-                                },
-                                style: kInputStyle,
-                                decoration: const InputDecoration(
-                                  hintText: 'Cari nama atau SKU...',
-                                  hintStyle: TextStyle(color: kTextMuted),
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.symmetric(vertical: 13),
-                                ),
-                              ),
-                            )
-                          : Text(
-                              'Product List',
-                              style: TextStyle(color: p.text, fontSize: 32, fontWeight: FontWeight.bold),
-                            ),
-                    ),
-                    const SizedBox(width: 10),
-                    _IconBtn(
-                      icon: _searching ? Icons.close : Icons.search,
-                      bg: p.surface,
-                      fg: p.onSurface,
-                      border: p.surfaceBorder,
-                      onTap: _toggleSearch,
-                    ),
-                    if (widget.canEdit) ...[
-                      const SizedBox(width: 10),
-                      _IconBtn(icon: Icons.add, bg: AppColors.red, fg: AppColors.white, onTap: _openAdd),
-                    ],
-                  ]),
+                  ManagerHeader(
+  title: 'Product List',
+  searchOpen: _searching,
+  searchController: _search,
+  onSearchToggle: _toggleSearch,
+  onSearchChanged: (v) {
+    setState(() {});
+    if (v.trim().isNotEmpty) _svc.loadRest();
+  },
+  searchHint: 'Cari nama atau SKU...',
+  padding: EdgeInsets.zero, // layar ini sudah punya Padding 24 di luar
+  actions: [
+    if (widget.canEdit)
+      _IconBtn(icon: Icons.add, bg: AppColors.red, fg: AppColors.white, onTap: _openAdd),
+  ],
+),
                   const SizedBox(height: 16),
                   Row(children: [
                     Expanded(

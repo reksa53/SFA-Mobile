@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import 'add_customer_screen.dart';
 import 'customer_detail_screen.dart';
+import '../../core/widgets/manager_header.dart';
 
 // Supaya file lain yang mengimpor layar ini tetap menemukan CustomerStore.
 export 'package:sfa_mobile/data/models/customer_store.dart';
@@ -28,7 +29,13 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   bool _failed = false;
   bool _searching = false;
   String _query = '';
+final _search = TextEditingController();
 
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
   @override
   void initState() {
     super.initState();
@@ -75,10 +82,13 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         .toList();
   }
 
-  void _toggleSearch() {
+    void _toggleSearch() {
     setState(() {
       _searching = !_searching;
-      if (!_searching) _query = '';
+      if (!_searching) {
+        _query = '';
+        _search.clear();
+      }
     });
   }
 
@@ -101,11 +111,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           bottom: false,
           child: Column(
             children: [
-              _Header(
-                searching: _searching,
-                onSearchTap: _toggleSearch,
-                onChanged: (v) => setState(() => _query = v),
-              ),
+             ManagerHeader(
+  title: 'Customer',
+  searchOpen: _searching,
+  searchController: _search,
+  onSearchToggle: _toggleSearch,
+  onSearchChanged: (v) => setState(() => _query = v),
+  searchHint: 'Cari toko...',
+  padding: const EdgeInsets.all(16), // sama dengan margin kartu di bawahnya
+),
               Expanded(
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -199,73 +213,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.searching,
-    required this.onSearchTap,
-    required this.onChanged,
-  });
 
-  final bool searching;
-  final VoidCallback onSearchTap;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: searching
-                ? TextField(
-                    autofocus: true,
-                    onChanged: onChanged,
-                    style: TextStyle(color: p.text),
-                    cursorColor: p.text,
-                    decoration: InputDecoration(
-                      hintText: 'Cari toko...',
-                      hintStyle: TextStyle(color: p.hint),
-                      border: InputBorder.none,
-                    ),
-                  )
-                : Text(
-                    'Customer',
-                    style: TextStyle(
-                      color: p.text,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-          ),
-          Material(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: onSearchTap,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: p.surfaceBorder,
-                ),
-                child: Icon(
-                  searching ? Icons.close : Icons.search,
-                  color: p.onSurface,
-                  size: 22,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _StoreTile extends StatelessWidget {
   const _StoreTile({
