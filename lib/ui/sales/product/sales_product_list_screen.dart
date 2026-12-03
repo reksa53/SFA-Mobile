@@ -4,6 +4,7 @@ import '../../../data/models/product.dart';
 import '../../../data/services/product_service.dart';
 import '/utils/format.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '/ui/core/widgets/common.dart';
 import '../../manager/product/product_detail_screen.dart';
 
@@ -67,8 +68,11 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
           final all = _svc.active;
           final shown = all.where(_match).toList();
 
-          return Scaffold(
-            backgroundColor: AppColors.background,
+          final p = context.palette;
+
+          return ThemedPage(
+            child: Scaffold(
+            backgroundColor: p.bg,
             body: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
@@ -80,7 +84,8 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                               height: 44,
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                               decoration: BoxDecoration(
-                                color: AppColors.white,
+                                color: p.surface,
+                                border: p.surfaceBorder,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: TextField(
@@ -100,9 +105,9 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                                 ),
                               ),
                             )
-                          : const Text(
+                          : Text(
                               'Product List',
-                              style: TextStyle(color: AppColors.white, fontSize: 32, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: p.text, fontSize: 32, fontWeight: FontWeight.bold),
                             ),
                     ),
                     const SizedBox(width: 10),
@@ -111,8 +116,8 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                       child: Container(
                         width: 44,
                         height: 44,
-                        decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12)),
-                        child: Icon(_searching ? Icons.close : Icons.search, color: AppColors.black),
+                        decoration: BoxDecoration(color: p.surface, border: p.surfaceBorder, borderRadius: BorderRadius.circular(12)),
+                        child: Icon(_searching ? Icons.close : Icons.search, color: p.onSurface),
                       ),
                     ),
                   ]),
@@ -129,7 +134,7 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _brands.contains(b) ? AppColors.red : AppColors.grey,
+                              color: _brands.contains(b) ? AppColors.red : p.chip,
                               borderRadius: BorderRadius.circular(13),
                             ),
                             child: Text(
@@ -137,7 +142,7 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: _brands.contains(b) ? AppColors.white : AppColors.black,
+                                color: _brands.contains(b) ? AppColors.white : p.onSurface,
                               ),
                             ),
                           ),
@@ -147,7 +152,7 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                   const SizedBox(height: 12),
                   Expanded(
                     child: Container(
-                      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(24)),
+                      decoration: BoxDecoration(color: p.surface, border: p.surfaceBorder, borderRadius: BorderRadius.circular(24)),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
                         child: shown.isEmpty
@@ -207,6 +212,7 @@ class _SalesProductListScreenState extends State<SalesProductListScreen> {
                   const SizedBox(height: 16),
                 ]),
               ),
+            ),
             ),
           );
         },
@@ -282,14 +288,17 @@ class _Stat extends StatelessWidget {
   final int value;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(label, style: const TextStyle(color: AppColors.white, fontSize: 13, fontWeight: FontWeight.bold))),
-        Container(
-          width: 32,
-          height: 22,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.glass, borderRadius: BorderRadius.circular(8)),
-          child: Text('$value', style: const TextStyle(color: AppColors.white, fontSize: 11)),
-        ),
-      ]);
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(children: [
+      Expanded(child: Text(label, style: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.bold))),
+      Container(
+        width: 32,
+        height: 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: p.glassChip, borderRadius: BorderRadius.circular(8)),
+        child: Text('$value', style: TextStyle(color: p.text, fontSize: 11)),
+      ),
+    ]);
+  }
 }

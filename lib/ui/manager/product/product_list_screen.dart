@@ -4,6 +4,7 @@ import '../../../data/models/product.dart';
 import '../../../data/services/product_service.dart';
 import '/utils/format.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '/ui/core/widgets/common.dart';
 import 'product_detail_screen.dart';
 import 'product_form_screen.dart';
@@ -159,7 +160,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
           );
         }),
       ),
-      maxHeightFactor: 0.5,
+      maxHeightFactor: 0.5, // sheet filter setengah layar, isinya scroll di dalam
     );
   }
 
@@ -170,8 +171,11 @@ class _ProductListScreenState extends State<ProductListScreen> {
           final all = _svc.active;
           final shown = all.where(_match).toList();
 
-          return Scaffold(
-            backgroundColor: AppColors.background,
+          final p = context.palette;
+
+          return ThemedPage(
+            child: Scaffold(
+            backgroundColor: p.bg,
             body: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
@@ -183,7 +187,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
                               height: 44,
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                               decoration: BoxDecoration(
-                                color: AppColors.white,
+                                color: p.surface,
+                                border: p.surfaceBorder,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: TextField(
@@ -203,16 +208,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                 ),
                               ),
                             )
-                          : const Text(
+                          : Text(
                               'Product List',
-                              style: TextStyle(color: AppColors.white, fontSize: 32, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: p.text, fontSize: 32, fontWeight: FontWeight.bold),
                             ),
                     ),
                     const SizedBox(width: 10),
                     _IconBtn(
                       icon: _searching ? Icons.close : Icons.search,
-                      bg: AppColors.white,
-                      fg: AppColors.black,
+                      bg: p.surface,
+                      fg: p.onSurface,
+                      border: p.surfaceBorder,
                       onTap: _toggleSearch,
                     ),
                     if (widget.canEdit) ...[
@@ -235,7 +241,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 10),
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: _brands.contains(b) ? AppColors.red : AppColors.grey,
+                                  color: _brands.contains(b) ? AppColors.red : p.chip,
                                   borderRadius: BorderRadius.circular(13),
                                 ),
                                 child: Text(
@@ -243,7 +249,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: _brands.contains(b) ? AppColors.white : AppColors.black,
+                                    color: _brands.contains(b) ? AppColors.white : p.onSurface,
                                   ),
                                 ),
                               ),
@@ -251,13 +257,13 @@ class _ProductListScreenState extends State<ProductListScreen> {
                         ]),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 12), // jarak chip brand ke tombol Filter
                     GestureDetector(
                       onTap: _openFilter,
                       child: Row(children: [
-                        const Icon(Icons.tune, color: AppColors.white, size: 16),
+                        Icon(Icons.tune, color: p.text, size: 16),
                         const SizedBox(width: 4),
-                        const Text('Filter', style: TextStyle(color: AppColors.white, fontSize: 12)),
+                        Text('Filter', style: TextStyle(color: p.text, fontSize: 12)),
                         if (_filtered) ...[
                           const SizedBox(width: 4),
                           Container(
@@ -272,7 +278,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                   const SizedBox(height: 12),
                   Expanded(
                     child: Container(
-                      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(24)),
+                      decoration: BoxDecoration(color: p.surface, border: p.surfaceBorder, borderRadius: BorderRadius.circular(24)),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
                         child: shown.isEmpty
@@ -350,17 +356,19 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 ]),
               ),
             ),
+            ),
           );
         },
       );
 }
 
 class _IconBtn extends StatelessWidget {
-  const _IconBtn({required this.icon, required this.bg, required this.fg, required this.onTap});
+  const _IconBtn({required this.icon, required this.bg, required this.fg, required this.onTap, this.border});
 
   final IconData icon;
   final Color bg;
   final Color fg;
+  final Border? border;
   final VoidCallback onTap;
 
   @override
@@ -369,7 +377,7 @@ class _IconBtn extends StatelessWidget {
         child: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: bg, border: border, borderRadius: BorderRadius.circular(12)),
           child: Icon(icon, color: fg),
         ),
       );
@@ -444,14 +452,17 @@ class _Stat extends StatelessWidget {
   final int value;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(label, style: const TextStyle(color: AppColors.white, fontSize: 13))),
-        Container(
-          width: 32,
-          height: 22,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.glass, borderRadius: BorderRadius.circular(8)),
-          child: Text('$value', style: const TextStyle(color: AppColors.white, fontSize: 11)),
-        ),
-      ]);
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(children: [
+      Expanded(child: Text(label, style: TextStyle(color: p.text, fontSize: 13))),
+      Container(
+        width: 32,
+        height: 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: p.glassChip, borderRadius: BorderRadius.circular(8)),
+        child: Text('$value', style: TextStyle(color: p.text, fontSize: 11)),
+      ),
+    ]);
+  }
 }
