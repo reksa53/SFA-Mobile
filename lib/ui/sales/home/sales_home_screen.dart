@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_drawer.dart';
 import '../../core/widgets/dashboard_widgets.dart';
 import '../../core/widgets/styled_widgets.dart';
+import '../../core/widgets/sales_chart.dart';
 
 /// Home Sales: ringkasan khusus customer yang ditugaskan ke sales ini.
 class SalesHomeScreen extends StatefulWidget {
@@ -80,9 +81,9 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
       if (mounted) _load(silent: true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal membuka customer')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Gagal membuka customer')));
     }
   }
 
@@ -120,7 +121,9 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
   Widget _body() {
     final d = _data;
     if (_loading && d == null) {
-      return Center(child: CircularProgressIndicator(color: context.palette.text));
+      return Center(
+        child: CircularProgressIndicator(color: context.palette.text),
+      );
     }
     if (d == null || _failed) {
       return ListView(
@@ -142,6 +145,13 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
 
     final blocks = <Widget>[
       _heroCard(d),
+      if (d.ranking != null)
+        StyledSection(
+          icon: Icons.emoji_events_rounded,
+          title: 'Peringkat kinerja',
+          trailing: month,
+          child: SalesRankCard(ranking: d.ranking!),
+        ),
       StyledSection(
         icon: Icons.today_rounded,
         title: 'Kunjungan hari ini',
@@ -168,14 +178,30 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
           children: [
             DashTiles(
               children: [
-                DashStat(value: '${d.orders.pending}', label: 'Pending', dot: kWarn),
-                DashStat(value: '${d.orders.accepted}', label: 'Accepted', dot: kDone),
-                DashStat(value: '${d.orders.rejected}', label: 'Rejected', dot: kOverdue),
+                DashStat(
+                  value: '${d.orders.pending}',
+                  label: 'Pending',
+                  dot: kWarn,
+                ),
+                DashStat(
+                  value: '${d.orders.accepted}',
+                  label: 'Accepted',
+                  dot: kDone,
+                ),
+                DashStat(
+                  value: '${d.orders.rejected}',
+                  label: 'Rejected',
+                  dot: kOverdue,
+                ),
                 DashStat(value: '${d.orders.all}', label: 'Total'),
               ],
             ),
             const SizedBox(height: 10),
             _revenueCard(d.orders.revenue),
+            if (d.revenueTrend.length > 1) ...[
+              const SizedBox(height: 10),
+              SalesRevenueTrend(points: d.revenueTrend),
+            ],
           ],
         ),
       ),
@@ -184,6 +210,13 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
         title: 'Perlu follow-up',
         child: _inactiveCard(d),
       ),
+      if (d.customerSales.isNotEmpty)
+        StyledSection(
+          icon: Icons.storefront_rounded,
+          title: 'Penjualan per customer',
+          trailing: month,
+          child: CustomerSalesCard(items: d.customerSales),
+        ),
     ];
 
     return ListView(
@@ -307,37 +340,37 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
   }
 
   Widget _heroMetric(String value, String label) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                height: 1.1,
-              ),
-            ),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                color: Colors.white.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            height: 1.1,
+          ),
         ),
-      );
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _heroDivider() => Container(
-        width: 1,
-        height: 28,
-        margin: const EdgeInsets.symmetric(horizontal: 14),
-        color: Colors.white.withValues(alpha: 0.22),
-      );
+    width: 1,
+    height: 28,
+    margin: const EdgeInsets.symmetric(horizontal: 14),
+    color: Colors.white.withValues(alpha: 0.22),
+  );
 
   // ───────────────────────── Kunjungan hari ini ─────────────────────────
 
@@ -427,7 +460,10 @@ class _SalesHomeScreenState extends State<SalesHomeScreen> {
                       address,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(fontSize: 11, color: p.textFaint),
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: p.textFaint,
+                      ),
                     ),
                 ],
               ),

@@ -1,3 +1,5 @@
+
+
 int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 DateTime? _date(dynamic v) =>
@@ -274,6 +276,99 @@ class InactiveCustomer {
   );
 }
 
+/// Penjualan satu customer bulan ini (dari order sales yang bersangkutan).
+class CustomerSales {
+  const CustomerSales({
+    required this.id,
+    required this.name,
+    required this.revenue,
+    required this.quantity,
+    required this.orders,
+  });
+
+  final int id;
+  final String name;
+  final int revenue;
+  final int quantity;
+  final int orders;
+
+  factory CustomerSales.fromJson(Map<String, dynamic> j) => CustomerSales(
+    id: _int(j['id']),
+    name: '${j['name'] ?? '-'}',
+    revenue: _int(j['revenue']),
+    quantity: _int(j['quantity']),
+    orders: _int(j['orders']),
+  );
+}
+
+/// Peringkat sales pada satu metrik (omzet atau kunjungan).
+class RankMetric {
+  const RankMetric({
+    required this.rank,
+    required this.value,
+    required this.top,
+  });
+
+  final int rank;
+
+  /// Nilai sales ini.
+  final int value;
+
+  /// Nilai tertinggi di antara semua sales (tanpa nama).
+  final int top;
+
+  /// Seberapa dekat dengan yang tertinggi, 0..1.
+  double get ratio => top <= 0 ? 0 : (value / top).clamp(0.0, 1.0).toDouble();
+
+  factory RankMetric.fromJson(Map<String, dynamic> j) => RankMetric(
+    rank: _int(j['rank']),
+    value: _int(j['value']),
+    top: _int(j['top']),
+  );
+}
+
+/// Posisi sales ini di antara semua sales aktif bulan ini.
+class SalesRanking {
+  const SalesRanking({
+    required this.total,
+    required this.overallRank,
+    required this.score,
+    required this.active,
+    required this.revenue,
+    required this.visits,
+    required this.revenueWeight,
+    required this.visitsWeight,
+  });
+
+  final int total;
+  final int overallRank;
+
+  /// Skor gabungan 0..100.
+  final double score;
+
+  /// False kalau belum ada penjualan maupun kunjungan selesai bulan ini.
+  final bool active;
+  final RankMetric revenue;
+  final RankMetric visits;
+  final int revenueWeight;
+  final int visitsWeight;
+
+  factory SalesRanking.fromJson(Map<String, dynamic> j) {
+    final w = _map(j['weights']);
+    final score = j['score'];
+    return SalesRanking(
+      total: _int(j['total']),
+      overallRank: _int(j['overall_rank']),
+      score: score is num ? score.toDouble() : 0,
+      active: j['active'] == true,
+      revenue: RankMetric.fromJson(_map(j['revenue'])),
+      visits: RankMetric.fromJson(_map(j['visits'])),
+      revenueWeight: _int(w['revenue']),
+      visitsWeight: _int(w['visits']),
+    );
+  }
+}
+
 class SalesDashboard {
   const SalesDashboard({
     required this.customersTotal,
@@ -283,6 +378,9 @@ class SalesDashboard {
     required this.orders,
     required this.inactive,
     required this.inactiveDays,
+    required this.revenueTrend,
+    required this.customerSales,
+    required this.ranking,
   });
 
   final int customersTotal;
@@ -292,6 +390,9 @@ class SalesDashboard {
   final OrderStats orders;
   final List<InactiveCustomer> inactive;
   final int inactiveDays;
+  final List<RevenuePoint> revenueTrend;
+  final List<CustomerSales> customerSales;
+  final SalesRanking? ranking;
 
   factory SalesDashboard.fromJson(Map<String, dynamic> j) {
     final visits = _map(j['visits']);
@@ -305,6 +406,40 @@ class SalesDashboard {
           .map(InactiveCustomer.fromJson)
           .toList(),
       inactiveDays: _int(j['inactive_days']),
+      revenueTrend: _list(j['revenue_trend'])
+          .map(RevenuePoint.fromJson)
+          .toList(),
+      customerSales: _list(j['customer_sales'])
+          .map(CustomerSales.fromJson)
+          .toList(),
+      ranking: j['ranking'] is Map
+          ? SalesRanking.fromJson(_map(j['ranking']))
+          : null,
     );
   }
+}
+
+/// Format rupiah ringkas: Rp 1,5 jt / Rp 2,3 M / Rp 750 rb.
+String rupiahCompact(num v) {
+  final neg = v < 0;
+  final a = v.abs();
+  String s;
+  if (a >= 1000000000) {
+    s = '${_trimDecimal(a / 1000000000)} M';
+  } else if (a >= 1000000) {
+    s = '${_trimDecimal(a / 1000000)} jt';
+  } else if (a >= 1000) {
+    s = '${(a / 1000).round()} rb';
+  } else {
+    s = a.round().toString();
+  }
+  return '${neg ? '-' : ''}Rp $s';
+}
+
+String _trimDecimal(num x) {
+  final t = x.toStringAsFixed(1);
+  return (t.endsWith('.0') ? t.substring(0, t.length - 2) : t).replaceAll(
+    '.',
+    ',',
+  );
 }
