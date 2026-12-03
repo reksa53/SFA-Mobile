@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:sfa_mobile/ui/core/theme/app_text_styles.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:sfa_mobile/ui/core/theme/app_colors.dart';
 import 'package:sfa_mobile/ui/core/theme/app_theme.dart';
 
 class OrderFilterBar extends StatelessWidget {
@@ -33,28 +34,44 @@ class OrderFilterBar extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                for (final e in _periods.entries) ...[
-                  _PeriodChip(
-                    label: e.value,
-                    active: e.key == selected,
+                for (final e in _periods.entries)
+                  GestureDetector(
                     onTap: () => onSelected(e.key),
+                    child: Container(
+                      height: 26,
+                      margin: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: e.key == selected ? AppColors.red : p.chip,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Text(
+                        e.value,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: e.key == selected ? AppColors.white : p.onSurface,
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 6),
-                ],
               ],
             ),
           ),
         ),
-        InkWell(
+        const SizedBox(width: 12),
+        GestureDetector(
           onTap: onStatusTap,
           child: Row(
             children: [
-              Icon(Icons.tune, size: 18, color: p.text),
-              const SizedBox(width: 6),
+              Icon(Icons.tune, size: 16, color: p.text),
+              const SizedBox(width: 4),
               Text(
                 'Status',
-                style: AppTextStyles.navLabel.copyWith(
-                  fontSize: 13,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
                   color: p.text,
                 ),
               ),
@@ -62,48 +79,6 @@ class OrderFilterBar extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PeriodChip extends StatelessWidget {
-  const _PeriodChip({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: active ? p.surface : p.chip,
-          border: active ? p.surfaceBorder : null,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: AppTextStyles.navLabel.copyWith(
-                fontSize: 12,
-                color: p.onSurface,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.schedule, size: 13, color: p.onSurface),
-          ],
-        ),
-      ),
     );
   }
 }
