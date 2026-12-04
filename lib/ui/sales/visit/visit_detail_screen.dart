@@ -5,7 +5,7 @@ import '../../../data/models/visit.dart';
 import '../../../data/repositories/sales_visit_repository.dart';
 import '../../../utils/date_id.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/manager_colors.dart';
+import '../../core/theme/app_theme.dart';
 import 'visit_status_chip.dart';
 
 /// Detail satu kunjungan. Sales mengisi catatan lalu memilih
@@ -74,26 +74,30 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _header(context),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
-                child: _panel(),
+    final p = context.palette;
+    return ThemedPage(
+      child: Scaffold(
+        backgroundColor: p.bg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _header(context),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+                  child: _panel(),
+                ),
               ),
-            ),
-            _bottomBar(context),
-          ],
+              _bottomBar(context),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _header(BuildContext context) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
       child: SizedBox(
@@ -101,16 +105,15 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
         child: Row(
           children: [
             Material(
-              color: const Color(0x1AFFFFFF),
+              color: p.glassStrong,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => Navigator.of(context).pop(),
-                child: const SizedBox(
+                child: SizedBox(
                   width: 44,
                   height: 44,
-                  child: Icon(Icons.chevron_left,
-                      size: 28, color: AppColors.white),
+                  child: Icon(Icons.chevron_left, size: 28, color: p.text),
                 ),
               ),
             ),
@@ -123,7 +126,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.white,
+                  color: p.text,
                 ),
               ),
             ),
@@ -134,18 +137,19 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
   }
 
   Widget _panel() {
+    final p = context.palette;
     final label = GoogleFonts.poppins(
       fontSize: 12.5,
       fontWeight: FontWeight.w600,
-      color: Colors.white70,
+      color: p.textMuted,
     );
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ManagerColors.listCard,
+        color: p.calendar,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: p.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,20 +160,20 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
               fontSize: 19,
               fontWeight: FontWeight.w700,
               height: 1.25,
-              color: AppColors.white,
+              color: p.text,
             ),
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.calendar_today_outlined,
-                  size: 17, color: Colors.white60),
+              Icon(Icons.calendar_today_outlined,
+                  size: 17, color: p.textFaint),
               const SizedBox(width: 8),
               Text(
                 formatTanggal(_v.tanggal),
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: Colors.white70,
+                  color: p.textMuted,
                 ),
               ),
             ],
@@ -180,10 +184,10 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1),
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
                   child: Icon(Icons.location_on_outlined,
-                      size: 17, color: Colors.white60),
+                      size: 17, color: p.textFaint),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -191,7 +195,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
                     _v.alamat,
                     style: GoogleFonts.poppins(
                       fontSize: 13,
-                      color: Colors.white70,
+                      color: p.textMuted,
                     ),
                   ),
                 ),
@@ -200,10 +204,10 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
           ],
 
           const SizedBox(height: 10),
-          VisitStatusChipDark(status: _v.tampilan),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1, color: Colors.white12),
+          VisitStatusChipThemed(status: _v.tampilan),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Divider(height: 1, color: p.glassBorder),
           ),
           Text('Notes', style: label),
           const SizedBox(height: 6),
@@ -218,17 +222,17 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
               },
               style: GoogleFonts.poppins(
                 fontSize: 14.5,
-                color: AppColors.white,
+                color: p.text,
               ),
               cursorColor: AppColors.red,
               decoration: InputDecoration(
                 hintText: 'Visit result (required if not visited)',
                 hintStyle: GoogleFonts.poppins(
                   fontSize: 14.5,
-                  color: Colors.white38,
+                  color: p.fieldHint,
                 ),
                 filled: true,
-                fillColor: const Color(0xFF3F3F3F),
+                fillColor: p.panelField,
                 contentPadding: const EdgeInsets.all(14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -238,7 +242,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
                     color: _error
-                        ? const Color(0xFFFF8A8A)
+                        ? p.error
                         : Colors.transparent,
                     width: 1.5,
                   ),
@@ -247,7 +251,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
                     color:
-                        _error ? const Color(0xFFFF8A8A) : AppColors.red,
+                        _error ? p.error : AppColors.red,
                     width: 1.5,
                   ),
                 ),
@@ -260,7 +264,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
                   'Please write why the visit did not happen.',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: const Color(0xFFFF8A8A),
+                    color: p.error,
                   ),
                 ),
               ),
@@ -270,14 +274,14 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF3F3F3F),
+                color: p.panelField,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 _v.catatan.isEmpty ? '—' : _v.catatan,
                 style: GoogleFonts.poppins(
                   fontSize: 14,
-                  color: Colors.white,
+                  color: p.text,
                 ),
               ),
             ),
@@ -291,24 +295,25 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
   }
 
   Widget _kunci(String teks) {
+    final p = context.palette;
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0x14FFFFFF),
+        color: p.glassStrong,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lock_outline, size: 17, color: Colors.white60),
+          Icon(Icons.lock_outline, size: 17, color: p.textFaint),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               teks,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: Colors.white70,
+                color: p.textMuted,
               ),
             ),
           ),
@@ -318,9 +323,10 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
   }
 
   Widget _bottomBar(BuildContext context) {
+    final p = context.palette;
     final glass = FilledButton.styleFrom(
-      backgroundColor: const Color(0x24FFFFFF),
-      foregroundColor: AppColors.white,
+      backgroundColor: p.glassButton,
+      foregroundColor: p.text,
       minimumSize: const Size.fromHeight(48),
       shape: const StadiumBorder(),
     );

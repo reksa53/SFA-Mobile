@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../data/models/visit.dart';
 import '../../../utils/date_id.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/manager_colors.dart';
+import '../../core/theme/app_theme.dart';
 import 'visit_card.dart';
 
 const _hari = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -43,6 +43,7 @@ class VisitCalendar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final hariIni = dateOnly(DateTime.now());
     final awal = DateTime(month.year, month.month, 1);
     final offset = awal.weekday % 7; // Minggu = 0
@@ -57,9 +58,9 @@ class VisitCalendar extends StatelessWidget {
           ? const EdgeInsets.fromLTRB(10, 6, 10, 4)
           : const EdgeInsets.fromLTRB(10, 12, 10, 8),
       decoration: BoxDecoration(
-        color: ManagerColors.calendar,
+        color: p.calendar,
         borderRadius: BorderRadius.circular(compact ? 18 : 20),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: p.glassBorder),
       ),
       child: Column(
         children: [
@@ -78,7 +79,7 @@ class VisitCalendar extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: compact ? 15 : 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.white,
+                        color: p.text,
                       ),
                     ),
                   ),
@@ -104,7 +105,7 @@ class VisitCalendar extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: compact ? 10 : 10.5,
                           fontWeight: FontWeight.w500,
-                          color: Colors.white70,
+                          color: p.textMuted,
                         ),
                       ),
                     ),
@@ -151,8 +152,9 @@ class _NavBulan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Material(
-      color: const Color(0x1AFFFFFF),
+      color: p.glassStrong,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -160,7 +162,7 @@ class _NavBulan extends StatelessWidget {
         child: SizedBox(
           width: compact ? 30 : 34,
           height: compact ? 30 : 34,
-          child: Icon(icon, size: compact ? 20 : 22, color: AppColors.white),
+          child: Icon(icon, size: compact ? 20 : 22, color: p.text),
         ),
       ),
     );
@@ -190,6 +192,7 @@ class _Hari extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final lingkar = compact ? 23.0 : (cellHeight >= 44 ? 30.0 : 28.0);
     final luar = tanggal.month != bulanIni;
     final adalahHariIni = isSameDay(tanggal, hariIni);
@@ -212,7 +215,7 @@ class _Hari extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: dipilih ? AppColors.red : null,
                 border: (adalahHariIni && !dipilih)
-                    ? Border.all(color: AppColors.white, width: 1.5)
+                    ? Border.all(color: p.text, width: 1.5)
                     : null,
               ),
               child: Text(
@@ -220,7 +223,9 @@ class _Hari extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: compact ? 13 : 14,
                   fontWeight: luar ? FontWeight.w500 : FontWeight.w600,
-                  color: luar ? Colors.white38 : AppColors.white,
+                  color: dipilih
+                      ? AppColors.white
+                      : (luar ? p.fieldHint : p.text),
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../data/models/visit.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Pil status untuk latar PUTIH (daftar kunjungan Sales).
 class VisitStatusChipLight extends StatelessWidget {
@@ -55,6 +56,19 @@ class VisitStatusChipDark extends StatelessWidget {
       titikPending: Colors.white,
     );
   }
+}
+
+/// Pil status yang mengikuti mode: gelap memakai versi gelap, terang memakai
+/// versi terang (dipakai di panel yang warnanya ikut berganti).
+class VisitStatusChipThemed extends StatelessWidget {
+  const VisitStatusChipThemed({super.key, required this.status});
+
+  final VisitTampilan status;
+
+  @override
+  Widget build(BuildContext context) => context.palette.isDark
+      ? VisitStatusChipDark(status: status)
+      : VisitStatusChipLight(status: status);
 }
 
 class _Chip extends StatelessWidget {

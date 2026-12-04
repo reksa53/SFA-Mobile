@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../data/models/visit.dart';
 import '../../../utils/date_id.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/manager_colors.dart';
 
 /// Kartu satu kunjungan: blok tanggal di kiri, nama toko, dan pil status.
@@ -120,6 +121,7 @@ class StatusDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final tebal = size >= 7 ? 1.5 : 1.2;
     final BoxDecoration dekor = switch (status) {
       VisitTampilan.done => BoxDecoration(
@@ -134,11 +136,11 @@ class StatusDot extends StatelessWidget {
         ),
       VisitTampilan.pending => BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white70, width: tebal),
+          border: Border.all(color: p.textMuted, width: tebal),
         ),
-      VisitTampilan.tidak => const BoxDecoration(
+      VisitTampilan.tidak => BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white38,
+          color: p.fieldHint,
         ),
     };
     return Container(width: size, height: size, decoration: dekor);

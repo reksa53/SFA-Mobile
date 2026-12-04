@@ -7,7 +7,7 @@ import '../../../data/models/visit.dart';
 import '../../../data/repositories/sales_visit_repository.dart';
 import '../../../utils/date_id.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/manager_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../manager/sales/sales_avatar.dart';
 import '../../manager/sales/visit_calendar.dart';
 import '../../manager/sales/visit_card.dart' show StatusDot;
@@ -169,8 +169,10 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    final p = context.palette;
+    return ThemedPage(
+      child: Scaffold(
+      backgroundColor: p.bg,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -187,7 +189,7 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 30,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.white,
+                        color: p.text,
                       ),
                     ),
                     const Spacer(),
@@ -197,7 +199,7 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
                         decoration: BoxDecoration(
-                          color: const Color(0x1AFFFFFF),
+                          color: p.glassStrong,
                           borderRadius: BorderRadius.circular(22),
                         ),
                         child: Row(
@@ -216,7 +218,7 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                                 style: GoogleFonts.poppins(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.white,
+                                  color: p.text,
                                 ),
                               ),
                             ),
@@ -232,10 +234,12 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 
   Widget _buildBody() {
+    final p = context.palette;
     if (_loading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.red),
@@ -248,7 +252,7 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
           children: [
             Text(
               'Failed to load visits',
-              style: GoogleFonts.poppins(color: AppColors.white),
+              style: GoogleFonts.poppins(color: p.text),
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -344,7 +348,7 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.white,
+                    color: p.text,
                   ),
                 ),
               ),
@@ -356,14 +360,14 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.glass,
+                      color: p.glassStrong,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       'Show all',
                       style: GoogleFonts.poppins(
                         fontSize: 11.5,
-                        color: AppColors.white,
+                        color: p.text,
                       ),
                     ),
                   ),
@@ -382,8 +386,11 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: _tinggiMaks),
                 child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
+                  color: p.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: p.surfaceBorder?.top ?? BorderSide.none,
+                  ),
                   clipBehavior: Clip.antiAlias,
                   child: list.isEmpty
                       ? SizedBox(
@@ -393,7 +400,7 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                               'No visits',
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
-                                color: const Color(0xFF777777),
+                                color: p.onSurfaceMuted,
                               ),
                             ),
                           ),
@@ -403,8 +410,8 @@ class _SalesVisitScreenState extends State<SalesVisitScreen> {
                           physics: const ClampingScrollPhysics(),
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           itemCount: list.length,
-                          separatorBuilder: (_, _) => const Divider(
-                              height: 1, color: Color(0xFFECECEC)),
+                          separatorBuilder: (_, _) =>
+                              Divider(height: 1, color: p.divider),
                           itemBuilder: (_, i) => _VisitRow(
                               visit: list[i], onTap: () => _open(list[i])),
                         ),
@@ -459,6 +466,7 @@ class _VisitRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return InkWell(
       onTap: onTap,
       splashColor: const Color(0x14000000),
@@ -471,7 +479,7 @@ class _VisitRow extends StatelessWidget {
               width: 48,
               height: 54,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F1F1),
+                color: p.field,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -483,7 +491,7 @@ class _VisitRow extends StatelessWidget {
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       height: 1.05,
-                      color: AppColors.black,
+                      color: p.onSurface,
                     ),
                   ),
                   Text(
@@ -492,7 +500,7 @@ class _VisitRow extends StatelessWidget {
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.6,
-                      color: const Color(0xFF777777),
+                      color: p.onSurfaceMuted,
                     ),
                   ),
                 ],
@@ -511,14 +519,14 @@ class _VisitRow extends StatelessWidget {
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       height: 1.25,
-                      color: AppColors.black,
+                      color: p.onSurface,
                     ),
                   ),
                   Text(
                     formatTanggal(visit.tanggal),
                     style: GoogleFonts.poppins(
                       fontSize: 11.5,
-                      color: const Color(0xFF777777),
+                      color: p.onSurfaceMuted,
                     ),
                   ),
                 ],
@@ -531,14 +539,14 @@ class _VisitRow extends StatelessWidget {
             Container(
               width: 28,
               height: 28,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0xFFF1F1F1),
+                color: p.field,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.chevron_right,
                 size: 18,
-                color: Color(0xFF8A8A8A),
+                color: p.onSurfaceMuted,
               ),
             ),
           ],
@@ -563,13 +571,14 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final radius = BorderRadius.circular(16);
     return Material(
-      color: ManagerColors.calendar,
+      color: p.calendar,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: dipilih ? AppColors.red : Colors.white10,
+          color: dipilih ? AppColors.red : p.glassBorder,
           width: dipilih ? 1.5 : 1,
         ),
       ),
@@ -586,7 +595,7 @@ class _StatTile extends StatelessWidget {
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   height: 1.1,
-                  color: AppColors.white,
+                  color: p.text,
                 ),
               ),
               const SizedBox(height: 4),
@@ -599,7 +608,7 @@ class _StatTile extends StatelessWidget {
                     status.singkat,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: Colors.white70,
+                      color: p.textMuted,
                     ),
                   ),
                 ],
@@ -632,6 +641,7 @@ class _TodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final hariIni = dateOnly(DateTime.now());
     final hariIniList =
         visits.where((v) => isSameDay(v.tanggal, hariIni)).toList();
@@ -653,7 +663,7 @@ class _TodayCard extends StatelessWidget {
               v.status == VisitStatus.scheduled && v.tanggal.isAfter(hariIni))
           .toList()
         ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
-      titik = Colors.white38;
+      titik = p.fieldHint;
       label = 'Today · No visits';
       if (berikut.isEmpty) {
         baris2 = const _Baris2Redup('No upcoming visits');
@@ -687,7 +697,7 @@ class _TodayCard extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.white,
+                color: p.text,
               ),
             ),
           ),
@@ -696,7 +706,7 @@ class _TodayCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               decoration: BoxDecoration(
-                color: const Color(0x29FFFFFF),
+                color: p.glassButton,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -704,7 +714,7 @@ class _TodayCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.white,
+                  color: p.text,
                 ),
               ),
             ),
@@ -715,10 +725,10 @@ class _TodayCard extends StatelessWidget {
     }
 
     return Material(
-      color: const Color(0xFF565656),
+      color: p.isDark ? const Color(0xFF565656) : p.calendar,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Colors.white10),
+        side: BorderSide(color: p.glassBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -731,7 +741,7 @@ class _TodayCard extends StatelessWidget {
                 width: 44,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: const Color(0x3D000000),
+                  color: p.isDark ? const Color(0x3D000000) : p.field,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Column(
@@ -743,7 +753,7 @@ class _TodayCard extends StatelessWidget {
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.6,
-                        color: Colors.white70,
+                        color: p.textMuted,
                       ),
                     ),
                     Text(
@@ -752,7 +762,7 @@ class _TodayCard extends StatelessWidget {
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         height: 1.05,
-                        color: AppColors.white,
+                        color: p.text,
                       ),
                     ),
                   ],
@@ -793,7 +803,7 @@ class _TodayCard extends StatelessWidget {
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.7,
-                                color: Colors.white70,
+                                color: p.textMuted,
                               ),
                             ),
                           ),
@@ -805,7 +815,7 @@ class _TodayCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0x59C80000),
+                                  color: p.isDark ? const Color(0x59C80000) : const Color(0x1FC80000),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -813,7 +823,7 @@ class _TodayCard extends StatelessWidget {
                                   style: GoogleFonts.poppins(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFFFFD2D2),
+                                    color: p.isDark ? const Color(0xFFFFD2D2) : AppColors.red,
                                   ),
                                 ),
                               ),
@@ -830,14 +840,14 @@ class _TodayCard extends StatelessWidget {
                 Container(
                   width: 28,
                   height: 28,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(0x24FFFFFF),
+                    color: p.glassButton,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.chevron_right,
                     size: 18,
-                    color: AppColors.white,
+                    color: p.text,
                   ),
                 ),
               ],
@@ -856,13 +866,14 @@ class _Baris2Redup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Align(
       alignment: Alignment.centerLeft,
       child: Text(
         teks,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.poppins(fontSize: 12.5, color: Colors.white70),
+        style: GoogleFonts.poppins(fontSize: 12.5, color: p.textMuted),
       ),
     );
   }
