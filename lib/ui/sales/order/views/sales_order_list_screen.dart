@@ -13,6 +13,7 @@ import 'package:sfa_mobile/ui/manager/order/widgets/order_summary.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_tile.dart';
 import 'package:sfa_mobile/ui/sales/order/views/order_cart_screen.dart';
 import 'package:sfa_mobile/ui/sales/order/widgets/store_picker_dialog.dart';
+import 'package:sfa_mobile/data/services/order_pager.dart';
 
 class SalesOrderListScreen extends StatefulWidget {
   const SalesOrderListScreen({super.key});
@@ -22,26 +23,27 @@ class SalesOrderListScreen extends StatefulWidget {
 }
 
 class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
-  final _orderService = OrderService();
+  final _pager = OrderPager();
   final _customerService = CustomerService();
-  bool _loading = true;
-  String? _error;
-  List<Order> _orders = const [];
-  OrderSummaryCount _summary = OrderSummaryCount.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
+  final _scroll = ScrollController();
   final _search = TextEditingController();
   bool _searchOpen = false;
   String _query = '';
 
   @override
+  void initState() {
+    super.initState();
+    _pager.reload();
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < 300) _pager.loadMore();
+    });
+  }
+
+  @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
+    _pager.dispose();
     super.dispose();
   }
 
@@ -56,30 +58,8 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
   String _orderText(Order o) => '${o.storeName} ${o.invoice ?? ''}'.toLowerCase();
 
   List<Order> get _shown => _query.isEmpty
-      ? _orders
-      : _orders.where((o) => _orderText(o).contains(_query)).toList();
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final result = await _orderService.fetch();
-      if (!mounted) return;
-      setState(() {
-        _orders = result.orders;
-        _summary = result.summary;
-        _loading = false;
-      });
-    } on DioException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = OrderService.errorMessage(e);
-        _loading = false;
-      });
-    }
-  }
+      ? _pager.orders
+      : _pager.orders.where((o) => _orderText(o).contains(_query)).toList();
 
   Future<void> _addOrder() async {
     List<CustomerStore> stores;
@@ -94,13 +74,16 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
       return;
     }
     if (!mounted) return;
+
     final store = await showStorePicker(context, stores);
     if (store == null || store.id == null || !mounted) return;
+
     final created = await Navigator.of(context).push<Order>(
       MaterialPageRoute(builder: (_) => OrderCartScreen(store: store)),
     );
     if (created == null || !mounted) return;
-    _load();
+
+    _pager.reload();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Order terkirim')),
     );
@@ -108,19 +91,20 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
 
   Widget _body() {
     final p = context.palette;
-    final shown = _shown;
-    if (_loading) {
+    final textStyle = GoogleFonts.poppins(color: p.onSurface);
+
+    if (_pager.loading) {
       return const Center(child: CircularProgressIndicator(color: AppColors.red));
     }
-    if (_error != null) {
+    if (_pager.error != null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, style: GoogleFonts.poppins(color: p.onSurface)),
+            Text(_pager.error!, style: textStyle),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: _load,
+              onPressed: _pager.reload,
               style: TextButton.styleFrom(foregroundColor: AppColors.red),
               child: const Text('Coba lagi'),
             ),
@@ -128,72 +112,74 @@ class _SalesOrderListScreenState extends State<SalesOrderListScreen> {
         ),
       );
     }
+    final shown = _shown;
     if (shown.isEmpty) {
       return Center(
-        child: Text(
-          'Belum ada order',
-          style: GoogleFonts.poppins(color: p.onSurface),
-        ),
+        child: _pager.loadingMore
+            ? const CircularProgressIndicator(color: AppColors.red)
+            : Text('Belum ada order', style: textStyle),
       );
     }
     return ListView.separated(
+      controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: shown.length,
+      itemCount: shown.length + (_pager.loadingMore ? 1 : 0),
       separatorBuilder: (_, _) => const ListBoardDivider(),
-      itemBuilder: (_, i) => OrderTile(
-        number: i + 1,
-        order: shown[i],
-      ),
+      itemBuilder: (_, i) => i == shown.length
+          ? const ListLoadingRow()
+          : OrderTile(number: i + 1, order: shown[i]),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return ThemedPage(
-      child: Scaffold(
-        backgroundColor: p.bg,
-        body: SafeArea(
-          child: Column(
-            children: [
-              ManagerHeader(
-                title: 'Sales Order',
-                searchOpen: _searchOpen,
-                searchController: _search,
-                onSearchToggle: _toggleSearch,
-                onSearchChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-                searchHint: 'Cari order...',
-                actions: [
-                  GestureDetector(
-                    onTap: _addOrder,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.red,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.add, color: AppColors.white),
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _pager,
+        builder: (context, _) {
+          final p = context.palette;
+          final s = _pager.summary;
+          return ThemedPage(
+            child: Scaffold(
+              backgroundColor: p.bg,
+              body: SafeArea(
+                child: Column(
+                  children: [
+                    ManagerHeader(
+                      title: 'Sales Order',
+                      searchOpen: _searchOpen,
+                      searchController: _search,
+                      onSearchToggle: _toggleSearch,
+                      onSearchChanged: (v) {
+                        setState(() => _query = v.trim().toLowerCase());
+                        if (_query.isNotEmpty) _pager.loadAll();
+                      },
+                      searchHint: 'Cari order...',
+                      actions: [
+                        GestureDetector(
+                          onTap: _addOrder,
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: AppColors.red,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.add, color: AppColors.white),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: ListBoard(
-                  child: _body(),
+                    Expanded(child: ListBoard(child: _body())),
+                    ListStatFooter(
+                      items: [
+                        ListStatItem('Semua order', s.all),
+                        ListStatItem('Disetujui', s.accepted),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              // 2 item bertumpuk di sisi kiri
-              ListStatFooter(
-                items: [
-                  ListStatItem('Semua order', _summary.all),
-                  ListStatItem('Disetujui', _summary.accepted),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+            ),
+          );
+        },
+      );
 }

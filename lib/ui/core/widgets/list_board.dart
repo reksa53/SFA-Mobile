@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
 
 /// Kotak putih standar untuk seluruh halaman daftar (Manager & Sales).
 /// Selalu membentang penuh ke bawah demi konsistensi antar-tab.
@@ -109,6 +110,23 @@ class ListStatFooter extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Spinner kecil di dasar list saat halaman berikutnya dimuat.
+class ListLoadingRow extends StatelessWidget {
+  const ListLoadingRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.red),
+          ),
+        ),
+      );
 }
 
 class _StatRow extends StatelessWidget {
