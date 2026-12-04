@@ -11,6 +11,7 @@ import 'package:sfa_mobile/ui/manager/order/widgets/order_detail_sheet.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_filter_bar.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_summary.dart';
 import 'package:sfa_mobile/ui/manager/order/widgets/order_tile.dart';
+import 'package:sfa_mobile/data/services/order_pager.dart';
 
 class OrderListScreen extends StatefulWidget {
   const OrderListScreen({super.key});
@@ -20,27 +21,30 @@ class OrderListScreen extends StatefulWidget {
 }
 
 class _OrderListScreenState extends State<OrderListScreen> {
+  final _pager = OrderPager();
   final _service = OrderService();
-  List<Order> _orders = const [];
-  OrderSummaryCount _summary = OrderSummaryCount.zero;
-  bool _loading = true;
-  String? _error;
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
+  bool _searchOpen = false;
+  String _query = '';
   String? _period; // kunci periode di OrderFilterBar, null = semua waktu
   OrderStatus? _status; // null = semua status
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _pager.reload();
+    // dekat dasar list: ambil halaman berikutnya
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < 300) _pager.loadMore();
+    });
   }
-
-  final _search = TextEditingController();
-  bool _searchOpen = false;
-  String _query = '';
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
+    _pager.dispose();
     super.dispose();
   }
 
@@ -55,43 +59,23 @@ class _OrderListScreenState extends State<OrderListScreen> {
   String _orderText(Order o) => '${o.storeName} ${o.salesName ?? ''} ${o.invoice ?? ''}'.toLowerCase();
 
   List<Order> get _shown => _query.isEmpty
-      ? _orders
-      : _orders.where((o) => _orderText(o).contains(_query)).toList();
+      ? _pager.orders
+      : _pager.orders.where((o) => _orderText(o).contains(_query)).toList();
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    OrderResult? result;
-    String? error;
-    try {
-      result = await _service.fetch(period: _period, status: _status?.name);
-    } on DioException catch (e) {
-      error = OrderService.errorMessage(e);
-    } catch (e) {
-      debugPrint('$e');
-      error = 'Data order tidak terbaca';
-    }
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _error = error;
-      _orders = result?.orders ?? _orders;
-      _summary = result?.summary ?? _summary;
-    });
-  }
-
-  void _setFilter(VoidCallback change) {
+  Future<void> _setFilter(VoidCallback change) async {
     change();
-    _load();
+    _pager
+      ..period = _period
+      ..status = _status?.name;
+    await _pager.reload();
+    if (_query.isNotEmpty) _pager.loadAll();
   }
 
   /// Mengembalikan pesan error, atau null kalau berhasil.
   Future<String?> _review(Future<void> Function() action) async {
     try {
       await action();
-      _load();
+      _pager.refresh();
       return null;
     } on DioException catch (e) {
       return OrderService.errorMessage(e);
@@ -119,17 +103,18 @@ class _OrderListScreenState extends State<OrderListScreen> {
   Widget _body() {
     final p = context.palette;
     final textStyle = GoogleFonts.poppins(color: p.onSurface);
-    if (_loading) {
+
+    if (_pager.loading) {
       return const Center(child: CircularProgressIndicator(color: AppColors.red));
     }
-    if (_error != null) {
+    if (_pager.error != null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, style: textStyle),
+            Text(_pager.error!, style: textStyle),
             TextButton(
-              onPressed: _load,
+              onPressed: _pager.reload,
               style: TextButton.styleFrom(foregroundColor: AppColors.red),
               child: const Text('Coba lagi'),
             ),
@@ -139,13 +124,19 @@ class _OrderListScreenState extends State<OrderListScreen> {
     }
     final orders = _shown;
     if (orders.isEmpty) {
-      return Center(child: Text('Belum ada order', style: textStyle));
+      return Center(
+        child: _pager.loadingMore
+            ? const CircularProgressIndicator(color: AppColors.red)
+            : Text('Belum ada order', style: textStyle),
+      );
     }
     return ListView.separated(
+      controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: orders.length,
+      itemCount: orders.length + (_pager.loadingMore ? 1 : 0),
       separatorBuilder: (_, _) => const ListBoardDivider(),
       itemBuilder: (_, i) {
+        if (i == orders.length) return const ListLoadingRow();
         final o = orders[i];
         return InkWell(
           onTap: () => showOrderDetail(
@@ -161,46 +152,49 @@ class _OrderListScreenState extends State<OrderListScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return ThemedPage(
-      child: Scaffold(
-        backgroundColor: p.bg,
-        body: SafeArea(
-          child: Column(
-            children: [
-              ManagerHeader(
-                title: 'Order',
-                searchOpen: _searchOpen,
-                searchController: _search,
-                onSearchToggle: _toggleSearch,
-                onSearchChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-                searchHint: 'Cari order...',
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: OrderFilterBar(
-                  selected: _period,
-                  onSelected: (v) => _setFilter(() => _period = _period == v ? null : v),
-                  onStatusTap: _pickStatus,
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _pager,
+        builder: (context, _) {
+          final p = context.palette;
+          final s = _pager.summary;
+          return ThemedPage(
+            child: Scaffold(
+              backgroundColor: p.bg,
+              body: SafeArea(
+                child: Column(
+                  children: [
+                    ManagerHeader(
+                      title: 'Order',
+                      searchOpen: _searchOpen,
+                      searchController: _search,
+                      onSearchToggle: _toggleSearch,
+                      onSearchChanged: (v) {
+                        setState(() => _query = v.trim().toLowerCase());
+                        if (_query.isNotEmpty) _pager.loadAll();
+                      },
+                      searchHint: 'Cari order...',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: OrderFilterBar(
+                        selected: _period,
+                        onSelected: (v) => _setFilter(() => _period = _period == v ? null : v),
+                        onStatusTap: _pickStatus,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(child: ListBoard(child: _body())),
+                    OrderSummary(
+                      all: s.all,
+                      pending: s.pending,
+                      accepted: s.accepted,
+                      rejected: s.rejected,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListBoard(
-                  child: _body(),
-                ),
-              ),
-              OrderSummary(
-                all: _summary.all,
-                pending: _summary.pending,
-                accepted: _summary.accepted,
-                rejected: _summary.rejected,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+            ),
+          );
+        },
+      );
 }

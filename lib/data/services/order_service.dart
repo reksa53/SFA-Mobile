@@ -10,25 +10,28 @@ class OrderSummaryCount {
 }
 
 class OrderResult {
-  const OrderResult(this.orders, this.summary);
+  const OrderResult(this.orders, this.summary, {this.page = 1, this.lastPage = 1});
   final List<Order> orders;
   final OrderSummaryCount summary;
+  final int page, lastPage;
 }
 
 class OrderService {
   final _dio = ApiClient.instance.dio;
 
-  Future<OrderResult> fetch({String? status, String? period, String? search, int? customerId, int? perPage}) async {
+    Future<OrderResult> fetch({String? status, String? period, String? search, int? customerId, int? perPage, int? page}) async {
     final res = await _dio.get('/orders', queryParameters: {
       'status': ?status,
       'period': ?period,
       if (search != null && search.isNotEmpty) 'search': search,
       'customer_id': ?customerId,
       'per_page': ?perPage,
+      'page': ?page,
     });
     final body = res.data as Map<String, dynamic>;
     final orders = [for (final e in body['data'] as List) Order.fromJson(e as Map<String, dynamic>)];
     final s = body['summary'] as Map<String, dynamic>? ?? {};
+    final meta = body['meta'] as Map<String, dynamic>?;
     return OrderResult(
       orders,
       OrderSummaryCount(
@@ -37,6 +40,8 @@ class OrderService {
         accepted: s['accepted'] as int? ?? 0,
         rejected: s['rejected'] as int? ?? 0,
       ),
+      page: meta?['current_page'] as int? ?? 1,
+      lastPage: meta?['last_page'] as int? ?? 1,
     );
   }
 
