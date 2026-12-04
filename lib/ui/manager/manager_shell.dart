@@ -14,11 +14,31 @@ class ManagerShell extends StatelessWidget {
   // Profil, tema, dan logout ada di sidebar (tombol hamburger di Home),
   // jadi tab "Akun" tidak diperlukan lagi.
   static const _items = [
-    NavItem(label: 'Home', icon: Icons.home_outlined),
-    NavItem(label: 'Customer', icon: Icons.storefront_outlined),
-    NavItem(label: 'Product', icon: Icons.inventory_2_outlined),
-    NavItem(label: 'Sales & Visit', icon: Icons.route_outlined),
-    NavItem(label: 'Order', icon: Icons.receipt_long_outlined),
+    NavItem(
+      label: 'Home',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    NavItem(
+      label: 'Customer',
+      icon: Icons.storefront_outlined,
+      activeIcon: Icons.storefront_rounded,
+    ),
+    NavItem(
+      label: 'Product',
+      icon: Icons.inventory_2_outlined,
+      activeIcon: Icons.inventory_2_rounded,
+    ),
+    NavItem(
+      label: 'Sales & Visit',
+      icon: Icons.route_outlined,
+      activeIcon: Icons.route_rounded,
+    ),
+    NavItem(
+      label: 'Order',
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+    ),
   ];
 
   static const _pages = [
