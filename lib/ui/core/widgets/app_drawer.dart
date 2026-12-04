@@ -248,7 +248,7 @@ class _DrawerPanelState extends State<_DrawerPanel> {
                           ? Icons.dark_mode_outlined
                           : Icons.light_mode_outlined,
                       title: 'Mode terang',
-                      subtitle: 'Beta: sebagian layar belum mengikuti',
+                      // subtitle: 'Beta: sebagian layar belum mengikuti',
                       trailing: Switch(
                         value: !p.isDark,
                         onChanged: (v) => ThemeController.instance.setDark(!v),

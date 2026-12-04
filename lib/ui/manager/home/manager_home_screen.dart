@@ -124,6 +124,13 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
 
     final blocks = <Widget>[
       _heroCard(d, month),
+      if (d.salesPerformance.isNotEmpty)
+        _Section(
+          icon: Icons.emoji_events_rounded,
+          title: 'Performa sales',
+          trailing: month,
+          child: SalesLeaderboard(items: d.salesPerformance),
+        ),
       _Section(
         icon: Icons.bolt_rounded,
         title: 'Perlu tindakan',
@@ -350,13 +357,6 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                 Divider(height: 28, color: Colors.white.withValues(alpha: 0.2)),
                 RevenueTrendChart(points: d.revenueTrend),
               ],
-              if (d.salesPerformance.isNotEmpty)
-                _Section(
-                  icon: Icons.emoji_events_rounded,
-                  title: 'Performa sales',
-                  trailing: month,
-                  child: SalesLeaderboard(items: d.salesPerformance),
-                ),
             ],
           ),
         ],
